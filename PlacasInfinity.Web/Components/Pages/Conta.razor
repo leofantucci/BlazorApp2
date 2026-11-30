@@ -20,7 +20,7 @@
                 <p>Entre para acessar sua área do cliente.</p>
                 @if (Navigation.ToAbsoluteUri(Navigation.Uri).Query.Contains("erro=credenciais"))
                 { <p class="account-error">E-mail ou senha inválidos.</p> }
-                <form method="post" action="/conta/entrar"><AntiforgeryToken />
+                <form method="post" action="/conta/entrar"><AntiforgeryToken /><input type="hidden" name="ReturnUrl" value="@DestinoRetorno" />
                     <label class="form-field">E-mail<input name="Email" type="email" autocomplete="email" required /></label>
                     <label class="form-field">Senha<input name="Senha" type="password" autocomplete="current-password" required /></label>
                     <button class="store-primary submit-button" type="submit">Entrar</button>
@@ -31,7 +31,7 @@
                 <p>Crie sua conta gratuitamente.</p>
                 @if (Navigation.ToAbsoluteUri(Navigation.Uri).Query.Contains("erro=cadastro"))
                 { <p class="account-error">Não foi possível cadastrar. Verifique se o e-mail já está em uso e se a senha tem ao menos 8 caracteres.</p> }
-                <form method="post" action="/conta/cadastrar"><AntiforgeryToken />
+                <form method="post" action="/conta/cadastrar"><AntiforgeryToken /><input type="hidden" name="ReturnUrl" value="@DestinoRetorno" />
                     <label class="form-field">Nome completo<input name="Nome" autocomplete="name" required maxlength="100" /></label>
                     <label class="form-field">E-mail<input name="Email" type="email" autocomplete="email" required maxlength="150" /></label>
                     <label class="form-field">Telefone<input name="Telefone" autocomplete="tel" maxlength="20" /></label>
@@ -43,3 +43,8 @@
         </section>
     </main>
 </div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "returnUrl")] public string? ReturnUrl { get; set; }
+    private string DestinoRetorno => !string.IsNullOrWhiteSpace(ReturnUrl) && ReturnUrl.StartsWith("/", StringComparison.Ordinal) && !ReturnUrl.StartsWith("//", StringComparison.Ordinal) && !ReturnUrl.Contains('\\') ? ReturnUrl : "/minha-conta";
+}

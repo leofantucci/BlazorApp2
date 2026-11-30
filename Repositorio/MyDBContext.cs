@@ -119,7 +119,7 @@ namespace Repositorio
                 entity.Property(x => x.Provedor).HasMaxLength(80);
                 entity.Property(x => x.TransacaoExternaId).HasMaxLength(150);
                 entity.Property(x => x.StatusProvedor).HasMaxLength(80);
-                entity.Property(x => x.PixQrCodeBase64).HasMaxLength(12000);
+                entity.Property(x => x.PixQrCodeBase64).HasMaxLength(100000);
                 entity.Property(x => x.PixCopiaECola).HasMaxLength(2000);
                 entity.HasOne(x => x.VendaComercial).WithMany(x => x.Pagamentos)
                     .HasForeignKey(x => x.VendaComercialId).OnDelete(DeleteBehavior.Cascade);

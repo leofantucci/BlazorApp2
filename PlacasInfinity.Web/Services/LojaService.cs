@@ -31,8 +31,11 @@ public sealed class CheckoutInput
 public sealed class LojaService(
     IDbContextFactory<MyDBContext> contextFactory,
     AsaasService asaasService,
-    IOptions<AsaasOptions> asaasOptions)
+    IOptions<AsaasOptions> asaasOptions,
+    IOptions<LojaOptions> lojaOptions)
 {
+    public decimal? FreteFixo => lojaOptions.Value.FreteFixo;
+    public bool FreteConfigurado => FreteFixo.HasValue && FreteFixo.Value >= 0m && FreteFixo.Value <= 10000m;
     // Chave opaca assinada: o ID sequencial do pedido, sozinho, nunca autoriza acesso.
     public string GerarChaveAcessoPedido(int vendaId)
     {
@@ -86,8 +89,10 @@ public sealed class LojaService(
     }
 
     public async Task<int> CriarVendaAsync(CheckoutInput dados, IReadOnlyCollection<ItemCarrinhoInput> itens,
-        int? usuarioComercialId = null, CancellationToken cancellationToken = default)
+        int usuarioComercialId, CancellationToken cancellationToken = default)
     {
+        if (usuarioComercialId <= 0)
+            throw new UnauthorizedAccessException("É necessário estar autenticado para finalizar a compra.");
         if (itens.Count == 0) throw new InvalidOperationException("Adicione ao menos um produto.");
         if (string.IsNullOrWhiteSpace(dados.Nome) || dados.Nome.Trim().Length > 100 ||
             string.IsNullOrWhiteSpace(dados.Email) || dados.Email.Trim().Length > 150 ||
@@ -117,41 +122,24 @@ public sealed class LojaService(
             throw new InvalidOperationException("Um ou mais produtos não estão mais disponíveis.");
 
         var email = dados.Email.Trim().ToLowerInvariant();
-        Cliente? cliente = null;
-        if (usuarioComercialId.HasValue)
-        {
-            var conta = await db.Set<UsuarioComercial>().Include(u => u.Cliente)
-                .FirstOrDefaultAsync(u => u.Id == usuarioComercialId.Value, cancellationToken)
-                ?? throw new InvalidOperationException("Sua sessão expirou. Entre novamente.");
-            cliente = conta.Cliente;
-            if (!string.Equals(cliente.Email, email, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException("O e-mail do pedido deve corresponder ao e-mail da sua conta.");
-            cliente.Nome = dados.Nome.Trim();
-            cliente.Telefone = string.IsNullOrWhiteSpace(dados.Telefone) ? cliente.Telefone : dados.Telefone.Trim();
-        }
-        else
-        {
-            cliente = await db.Cliente.FirstOrDefaultAsync(c => c.Email != null && c.Email.ToLower() == email, cancellationToken);
-            // Um checkout anônimo nunca deve anexar um pedido a uma conta já registrada.
-            if (cliente is not null && await db.Set<UsuarioComercial>()
-                    .AnyAsync(u => u.ClienteId == cliente.Id, cancellationToken))
-                cliente = null;
-            if (cliente is null)
-            {
-                cliente = new Cliente
-                {
-                    Nome = dados.Nome.Trim(), Email = email,
-                    Telefone = string.IsNullOrWhiteSpace(dados.Telefone) ? null : dados.Telefone.Trim(),
-                    TipoCliente = TipoCliente.PF
-                };
-                db.Cliente.Add(cliente);
-            }
-            else
-            {
-                cliente.Nome = dados.Nome.Trim();
-                if (!string.IsNullOrWhiteSpace(dados.Telefone)) cliente.Telefone = dados.Telefone.Trim();
-            }
-        }
+        var conta = await db.Set<UsuarioComercial>().Include(u => u.Cliente)
+            .FirstOrDefaultAsync(u => u.Id == usuarioComercialId, cancellationToken)
+            ?? throw new InvalidOperationException("Sua sessão expirou. Entre novamente.");
+        var cliente = conta.Cliente;
+        if (!string.Equals(cliente.Email, email, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("O e-mail do pedido deve corresponder ao e-mail da sua conta.");
+        cliente.Nome = dados.Nome.Trim();
+        cliente.Telefone = string.IsNullOrWhiteSpace(dados.Telefone) ? cliente.Telefone : dados.Telefone.Trim();
+        // Mantém os dados básicos atualizados para preencher automaticamente as próximas compras.
+        cliente.Endereco = dados.Endereco.Trim();
+        // O checkout recebe o endereço completo em um único campo; evita concatenar
+        // novamente número/complemento/bairro antigos no próximo preenchimento automático.
+        cliente.Numero = null;
+        cliente.Complemento = null;
+        cliente.Bairro = null;
+        cliente.Cidade = dados.Cidade.Trim();
+        cliente.Estado = dados.Estado.Trim().ToUpperInvariant();
+        cliente.CEP = dados.CEP.Trim();
 
         var documento = new string((dados.Documento ?? string.Empty).Where(char.IsDigit).ToArray());
         if (documento.Length == 11 && ValidarCpf(documento))
@@ -171,11 +159,17 @@ public sealed class LojaService(
             throw new InvalidOperationException("Informe um CPF ou CNPJ válido para gerar o PIX.");
         }
 
+        var freteFixo = lojaOptions.Value.FreteFixo;
+        if (!freteFixo.HasValue || freteFixo.Value < 0m || freteFixo.Value > 10000m)
+            throw new InvalidOperationException(
+                "O frete ainda não foi configurado pela loja. Entre em contato com o atendimento.");
+
         var venda = new VendaComercial
         {
             Cliente = cliente,
             Data_Hora = DateTime.UtcNow,
             Status = StatusVendaComercial.AguardandoPagamento,
+            Frete = freteFixo.Value,
             EnderecoEntrega = dados.Endereco.Trim(),
             CidadeEntrega = dados.Cidade.Trim(),
             EstadoEntrega = dados.Estado.Trim().ToUpperInvariant(),
@@ -227,19 +221,124 @@ public sealed class LojaService(
     {
         if (!ValidarChaveAcessoPedido(vendaId, chaveAcesso))
             throw new UnauthorizedAccessException("Acesso ao pedido não autorizado.");
+
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+
+        // Lock transacional do PostgreSQL: serializa tentativas concorrentes inclusive entre réplicas do Render.
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT pg_advisory_xact_lock(73142, {vendaId})", cancellationToken);
+
         var venda = await db.VendaComercial
             .Include(v => v.Cliente)
             .Include(v => v.Pagamentos)
             .FirstOrDefaultAsync(v => v.Id == vendaId, cancellationToken)
             ?? throw new InvalidOperationException("Pedido não encontrado.");
+
+        if (venda.Status == StatusVendaComercial.Cancelado)
+            throw new InvalidOperationException("Este pedido foi cancelado e não aceita pagamento.");
+
         var pagamento = venda.Pagamentos.OrderByDescending(p => p.Id).FirstOrDefault()
             ?? throw new InvalidOperationException("Pagamento do pedido não encontrado.");
-        if (pagamento.Status == StatusPagamento.Aprovado)
+
+        if (venda.Pagamentos.Any(p => p.Status == StatusPagamento.Aprovado))
+        {
+            await transaction.CommitAsync(cancellationToken);
             return;
-        if (venda.Status == StatusVendaComercial.Cancelado ||
-            pagamento.Status is StatusPagamento.Cancelado or StatusPagamento.Estornado or StatusPagamento.Recusado)
-            throw new InvalidOperationException("Este pedido não aceita uma nova cobrança.");
+        }
+
+        var expiracaoTratada = false;
+        if ((pagamento.Status is StatusPagamento.Pendente or StatusPagamento.Cancelado) &&
+            !string.IsNullOrWhiteSpace(pagamento.TransacaoExternaId))
+        {
+            // Nunca confia apenas na validade local do QR: consulta o estado real no provedor.
+            var remoto = await asaasService.ObterCobrancaAsync(pagamento.TransacaoExternaId, cancellationToken);
+            if (!string.Equals(remoto.ExternalReference, $"venda-{venda.Id}", StringComparison.Ordinal) ||
+                remoto.Value != pagamento.Valor)
+                throw new InvalidOperationException("A cobrança consultada não corresponde ao valor e ao pedido registrados.");
+
+            pagamento.StatusProvedor = remoto.Status;
+            if (remoto.Status is "CONFIRMED" or "RECEIVED")
+            {
+                ConfirmarPagamentoLocal(venda, pagamento);
+                await db.SaveChangesAsync(cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+                return;
+            }
+
+            if (remoto.Status is "PENDING" or "AWAITING_RISK_ANALYSIS")
+            {
+                if (pagamento.Status != StatusPagamento.Pendente)
+                    throw new InvalidOperationException("O status local e o status do Asaas divergem. A cobrança não será substituída automaticamente.");
+
+                if (pagamento.PixExpiracaoUtc.HasValue && pagamento.PixExpiracaoUtc.Value <= DateTime.UtcNow)
+                {
+                    // QR expirado não é reutilizado: cancela a cobrança antiga e confirma o cancelamento no provedor.
+                    await asaasService.CancelarCobrancaAsync(pagamento.TransacaoExternaId!, cancellationToken);
+                    var aposCancelamento = await asaasService.ObterCobrancaAsync(pagamento.TransacaoExternaId!, cancellationToken);
+                    if (aposCancelamento.Status != "DELETED")
+                        throw new InvalidOperationException("O Asaas ainda não confirmou o cancelamento da cobrança expirada. Tente consultar novamente.");
+                    pagamento.Status = StatusPagamento.Cancelado;
+                    pagamento.StatusProvedor = aposCancelamento.Status;
+                    pagamento.PixQrCodeBase64 = null;
+                    pagamento.PixCopiaECola = null;
+                    pagamento.PixExpiracaoUtc = null;
+                    await db.SaveChangesAsync(cancellationToken);
+                    pagamento = new Pagamento
+                    {
+                        VendaComercialId = venda.Id,
+                        ClienteId = venda.ClienteId,
+                        Valor = venda.Total,
+                        Status = StatusPagamento.Pendente,
+                        Metodo = "PIX",
+                        Provedor = "Asaas",
+                        StatusProvedor = "PENDING"
+                    };
+                    db.Pagamento.Add(pagamento);
+                    await db.SaveChangesAsync(cancellationToken);
+                    expiracaoTratada = true;
+                }
+                else
+                {
+                    if (string.IsNullOrWhiteSpace(pagamento.PixQrCodeBase64) || string.IsNullOrWhiteSpace(pagamento.PixCopiaECola))
+                        await ObterEPersistirQrCodeAsync(pagamento, cancellationToken);
+                    await db.SaveChangesAsync(cancellationToken);
+                    await transaction.CommitAsync(cancellationToken);
+                    return;
+                }
+            }
+
+            if (!expiracaoTratada)
+            {
+                if (remoto.Status is not ("OVERDUE" or "DELETED"))
+                    throw new InvalidOperationException($"O Asaas retornou o status {remoto.Status ?? "desconhecido"}. Nenhuma nova cobrança foi criada.");
+
+                pagamento.Status = StatusPagamento.Cancelado;
+                pagamento.PixQrCodeBase64 = null;
+                pagamento.PixCopiaECola = null;
+                pagamento.PixExpiracaoUtc = null;
+                await db.SaveChangesAsync(cancellationToken);
+
+                // Preserva o registro anterior e cria uma nova tentativa vinculada à mesma venda.
+                pagamento = new Pagamento
+                {
+                    VendaComercialId = venda.Id,
+                    ClienteId = venda.ClienteId,
+                    Valor = venda.Total,
+                    Status = StatusPagamento.Pendente,
+                    Metodo = "PIX",
+                    Provedor = "Asaas",
+                    StatusProvedor = "PENDING"
+                };
+                db.Pagamento.Add(pagamento);
+                await db.SaveChangesAsync(cancellationToken);
+            }
+        }
+        else if (pagamento.Status != StatusPagamento.Pendente)
+        {
+            // Não reabre pagamento recusado/estornado/cancelado sem consulta confiável ao registro anterior.
+            throw new InvalidOperationException("A última tentativa de pagamento não está pendente. Atualize o pedido para consultar sua situação.");
+        }
 
         if (string.IsNullOrWhiteSpace(venda.Cliente.AsaasCustomerId))
         {
@@ -250,40 +349,115 @@ public sealed class LojaService(
 
         if (string.IsNullOrWhiteSpace(pagamento.TransacaoExternaId))
         {
-            var hojeBrasil = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow,
-                TimeZoneInfo.FindSystemTimeZoneById("America/Sao_Paulo"));
-            var cobranca = await asaasService.CriarCobrancaPixAsync(
-                venda.Cliente.AsaasCustomerId!, venda.Id, pagamento.Valor,
-                DateOnly.FromDateTime(hojeBrasil.AddDays(1)), cancellationToken);
-            if (string.IsNullOrWhiteSpace(cobranca.Id))
-                throw new InvalidOperationException("O Asaas criou uma resposta sem ID de cobrança.");
-            pagamento.TransacaoExternaId = cobranca.Id;
-            pagamento.StatusProvedor = cobranca.Status ?? "PENDING";
-            pagamento.PayloadRetorno = $"{{\"id\":\"{cobranca.Id}\",\"status\":\"{cobranca.Status}\"}}";
-            await db.SaveChangesAsync(cancellationToken);
+            // Reconcilia cobranças que o Asaas pode ter criado antes de uma falha/timeout HTTP.
+            // IDs já vinculados a tentativas anteriores nunca são reutilizados nesta tentativa.
+            var idsConhecidos = venda.Pagamentos
+                .Where(p => !string.IsNullOrWhiteSpace(p.TransacaoExternaId))
+                .Select(p => p.TransacaoExternaId!)
+                .ToHashSet(StringComparer.Ordinal);
+            var cobrancasRemotas = await asaasService.ListarCobrancasPorReferenciaAsync(
+                $"venda-{venda.Id}", cancellationToken);
+            var recuperavel = cobrancasRemotas
+                .Where(c => !string.IsNullOrWhiteSpace(c.Id) && !idsConhecidos.Contains(c.Id) &&
+                            c.Value == pagamento.Valor &&
+                            string.Equals(c.ExternalReference, $"venda-{venda.Id}", StringComparison.Ordinal))
+                .OrderByDescending(c => c.Status is "CONFIRMED" or "RECEIVED")
+                .FirstOrDefault(c => c.Status is "PENDING" or "CONFIRMED" or "RECEIVED");
+
+            if (recuperavel is not null)
+            {
+                pagamento.TransacaoExternaId = recuperavel.Id;
+                pagamento.StatusProvedor = recuperavel.Status;
+                if (recuperavel.Status is "CONFIRMED" or "RECEIVED")
+                {
+                    ConfirmarPagamentoLocal(venda, pagamento);
+                    await db.SaveChangesAsync(cancellationToken);
+                    await transaction.CommitAsync(cancellationToken);
+                    return;
+                }
+                await db.SaveChangesAsync(cancellationToken);
+            }
+            else
+            {
+                var hojeBrasil = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow,
+                    TimeZoneInfo.FindSystemTimeZoneById("America/Sao_Paulo"));
+                var cobranca = await asaasService.CriarCobrancaPixAsync(
+                    venda.Cliente.AsaasCustomerId!, venda.Id, pagamento.Valor,
+                    DateOnly.FromDateTime(hojeBrasil.AddDays(1)), cancellationToken);
+                if (string.IsNullOrWhiteSpace(cobranca.Id))
+                    throw new InvalidOperationException("O Asaas criou uma resposta sem ID de cobrança.");
+                pagamento.TransacaoExternaId = cobranca.Id;
+                pagamento.StatusProvedor = cobranca.Status ?? "PENDING";
+                await db.SaveChangesAsync(cancellationToken);
+            }
         }
 
-        if (string.IsNullOrWhiteSpace(pagamento.PixQrCodeBase64) || string.IsNullOrWhiteSpace(pagamento.PixCopiaECola))
+        // Persiste o ID remoto antes de buscar o QR. Se o endpoint do QR falhar,
+        // a próxima tentativa reutiliza a mesma cobrança em vez de criar outra.
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        if (pagamento.Status == StatusPagamento.Pendente &&
+            (string.IsNullOrWhiteSpace(pagamento.PixQrCodeBase64) || string.IsNullOrWhiteSpace(pagamento.PixCopiaECola)))
         {
-            var qr = await asaasService.ObterQrCodePixAsync(pagamento.TransacaoExternaId!, cancellationToken);
-            pagamento.PixQrCodeBase64 = qr.EncodedImage;
-            pagamento.PixCopiaECola = qr.Payload;
-            pagamento.PixExpiracaoUtc = qr.ExpirationDateUtc;
+            await ObterEPersistirQrCodeAsync(pagamento, cancellationToken);
             await db.SaveChangesAsync(cancellationToken);
         }
     }
 
+    private async Task ObterEPersistirQrCodeAsync(Pagamento pagamento, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(pagamento.TransacaoExternaId))
+            throw new InvalidOperationException("A cobrança ainda não possui identificador no Asaas.");
+        var qr = await asaasService.ObterQrCodePixAsync(pagamento.TransacaoExternaId, ct);
+        var imagem = qr.EncodedImage?.Trim();
+        if (!string.IsNullOrWhiteSpace(imagem) && imagem.StartsWith("data:image/", StringComparison.OrdinalIgnoreCase))
+            imagem = imagem[(imagem.IndexOf(',') + 1)..];
+        if (string.IsNullOrWhiteSpace(imagem) || string.IsNullOrWhiteSpace(qr.Payload))
+            throw new InvalidOperationException("O Asaas criou a cobrança, mas ainda não disponibilizou a imagem e o código PIX.");
+        try { _ = Convert.FromBase64String(imagem); }
+        catch (FormatException) { throw new InvalidOperationException("O Asaas retornou uma imagem de QR Code inválida."); }
+        if (imagem.Length > 100000 || qr.Payload.Trim().Length > 2000)
+            throw new InvalidOperationException("Os dados do QR Code excederam o limite permitido para armazenamento.");
+        pagamento.PixQrCodeBase64 = imagem;
+        pagamento.PixCopiaECola = qr.Payload.Trim();
+        pagamento.PixExpiracaoUtc = qr.ExpirationDateUtc;
+    }
+
+    private static void ConfirmarPagamentoLocal(VendaComercial venda, Pagamento pagamento)
+    {
+        pagamento.Status = StatusPagamento.Aprovado;
+        pagamento.DataConfirmacaoUtc ??= DateTime.UtcNow;
+        if (venda.Status == StatusVendaComercial.AguardandoPagamento)
+        {
+            venda.Status = StatusVendaComercial.Pago;
+            venda.Historico.Add(new ControleComercial
+            {
+                Status = StatusVendaComercial.Pago,
+                DataHoraUtc = DateTime.UtcNow,
+                Observacao = "Pagamento PIX confirmado pelo Asaas."
+            });
+        }
+    }
+
     public async Task<(VendaComercial? Venda, Pagamento? Pagamento)> ObterPedidoPagamentoAsync(
-        int vendaId, string? chaveAcesso, CancellationToken cancellationToken = default)
+        int vendaId, string? chaveAcesso, int? usuarioComercialId = null, CancellationToken cancellationToken = default)
     {
         if (!ValidarChaveAcessoPedido(vendaId, chaveAcesso))
             return (null, null);
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var venda = await db.VendaComercial.AsNoTracking()
-            .Include(v => v.ItensVenda)
+            .Include(v => v.ItensVenda).ThenInclude(i => i.ProdutoComercial)
             .Include(v => v.Pagamentos)
+            .Include(v => v.Historico)
             .FirstOrDefaultAsync(v => v.Id == vendaId, cancellationToken);
-        return (venda, venda?.Pagamentos.OrderByDescending(p => p.Id).FirstOrDefault());
+        if (venda is not null && usuarioComercialId.HasValue &&
+            !await db.Set<UsuarioComercial>().AnyAsync(u => u.Id == usuarioComercialId.Value && u.ClienteId == venda.ClienteId, cancellationToken))
+            return (null, null);
+        return (venda, venda?.Pagamentos
+            .OrderByDescending(p => p.Status == StatusPagamento.Aprovado)
+            .ThenByDescending(p => p.Id)
+            .FirstOrDefault());
     }
 
 

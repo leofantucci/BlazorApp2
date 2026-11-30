@@ -8,6 +8,9 @@ using Repositorio;
 using PlacasInfinity.Web.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.RateLimiting;
+using System.Threading.RateLimiting;
 using PlacasInfinity.Web.Services.Payments;
 
 DatabaseEnvironment.Load();
@@ -18,7 +21,7 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
     // A aplicação é publicada atrás do proxy gerenciado do Render.
-    options.KnownNetworks.Clear();
+    options.KnownIPNetworks.Clear();
     options.KnownProxies.Clear();
 });
 
@@ -40,6 +43,19 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.SlidingExpiration = true;
     });
 builder.Services.AddAuthorization();
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("account", context => RateLimitPartition.GetFixedWindowLimiter(
+        partitionKey: context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        factory: _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 10,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0,
+            AutoReplenishment = true
+        }));
+});
 builder.Services.AddScoped<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();
 
 // Banco de dados compartilhado com o Gestão Infinity
@@ -61,6 +77,8 @@ builder.Services.AddScoped<ContaService>();
 builder.Services.AddScoped<CarrinhoState>();
 builder.Services.Configure<AsaasOptions>(
     builder.Configuration.GetSection("Asaas"));
+builder.Services.Configure<LojaOptions>(
+    builder.Configuration.GetSection("Loja"));
 
 builder.Services.AddHttpClient<AsaasService>();
 builder.Services.AddScoped<AsaasWebhookService>();
@@ -78,6 +96,8 @@ app.UseStatusCodePagesWithReExecute(
     createScopeForStatusCodePages: true);
 
 app.UseForwardedHeaders();
+app.UseRouting();
+app.UseRateLimiter();
 app.UseHttpsRedirection();
 app.Use(async (context, next) =>
 {
@@ -93,15 +113,22 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.UseAntiforgery();
 
-app.MapPost("/conta/cadastrar", async (HttpContext http, ContaService conta) =>
+static string ObterDestinoLocal(string? destino) =>
+    !string.IsNullOrWhiteSpace(destino) && destino.StartsWith("/", StringComparison.Ordinal) &&
+    !destino.StartsWith("//", StringComparison.Ordinal) && !destino.Contains('\\')
+        ? destino : "/minha-conta";
+
+app.MapPost("/conta/cadastrar", async (HttpContext http, ContaService conta, IAntiforgery antiforgery) =>
 {
+    await antiforgery.ValidateRequestAsync(http);
     var form = await http.Request.ReadFormAsync();
     var nome = form["Nome"].ToString();
     var email = form["Email"].ToString();
     var senha = form["Senha"].ToString();
     var telefone = form["Telefone"].ToString();
+    var destino = ObterDestinoLocal(form["ReturnUrl"].ToString());
     if (!await conta.RegistrarAsync(nome, email, senha, telefone))
-        return Results.Redirect("/conta?erro=cadastro");
+        return Results.Redirect("/conta?erro=cadastro" + (destino == "/minha-conta" ? "" : "&returnUrl=" + Uri.EscapeDataString(destino)));
     var usuario = await conta.AutenticarAsync(email, senha);
     if (usuario is null) return Results.Redirect("/conta?erro=login");
     await http.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, ContaService.CriarPrincipal(usuario),
@@ -110,31 +137,35 @@ app.MapPost("/conta/cadastrar", async (HttpContext http, ContaService conta) =>
             IsPersistent = true,
             ExpiresUtc = DateTimeOffset.UtcNow.AddDays(14)
         });
-    return Results.Redirect("/minha-conta");
-});
+    return Results.Redirect(destino);
+}).RequireRateLimiting("account");
 
-app.MapPost("/conta/entrar", async (HttpContext http, ContaService conta) =>
+app.MapPost("/conta/entrar", async (HttpContext http, ContaService conta, IAntiforgery antiforgery) =>
 {
+    await antiforgery.ValidateRequestAsync(http);
     var form = await http.Request.ReadFormAsync();
+    var destino = ObterDestinoLocal(form["ReturnUrl"].ToString());
     var usuario = await conta.AutenticarAsync(form["Email"].ToString(), form["Senha"].ToString());
-    if (usuario is null) return Results.Redirect("/conta?erro=credenciais");
+    if (usuario is null) return Results.Redirect("/conta?erro=credenciais" + (destino == "/minha-conta" ? "" : "&returnUrl=" + Uri.EscapeDataString(destino)));
     await http.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, ContaService.CriarPrincipal(usuario),
         new Microsoft.AspNetCore.Authentication.AuthenticationProperties
         {
             IsPersistent = true,
             ExpiresUtc = DateTimeOffset.UtcNow.AddDays(14)
         });
-    return Results.Redirect("/minha-conta");
-});
+    return Results.Redirect(destino);
+}).RequireRateLimiting("account");
 
-app.MapPost("/conta/sair", async (HttpContext http) =>
+app.MapPost("/conta/sair", async (HttpContext http, IAntiforgery antiforgery) =>
 {
+    await antiforgery.ValidateRequestAsync(http);
     await http.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
     return Results.Redirect("/");
 });
 
-app.MapPost("/conta/perfil", async (HttpContext http, ContaService conta) =>
+app.MapPost("/conta/perfil", async (HttpContext http, ContaService conta, IAntiforgery antiforgery) =>
 {
+    await antiforgery.ValidateRequestAsync(http);
     if (http.User.Identity?.IsAuthenticated != true) return Results.Redirect("/conta");
     var rawId = http.User.FindFirstValue(ClaimTypes.NameIdentifier);
     if (!int.TryParse(rawId, out var id)) return Results.Redirect("/conta");

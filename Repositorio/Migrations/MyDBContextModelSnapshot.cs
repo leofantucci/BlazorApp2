@@ -443,8 +443,8 @@ namespace Repositorio.Migrations
                         .HasColumnType("character varying(2000)");
 
                     b.Property<string>("PixQrCodeBase64")
-                        .HasMaxLength(12000)
-                        .HasColumnType("character varying(12000)");
+                        .HasMaxLength(100000)
+                        .HasColumnType("character varying(100000)");
 
                     b.Property<string>("PixCopiaECola")
                         .HasMaxLength(2000)

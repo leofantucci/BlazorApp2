@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
 using Repositorio;
 using TechToysDominio;
+using Npgsql;
 
 namespace PlacasInfinity.Web.Services;
 
@@ -23,8 +24,9 @@ public sealed class ContaService(
         CancellationToken ct = default)
     {
         email = email.Trim().ToLowerInvariant();
-        if (string.IsNullOrWhiteSpace(nome) || !new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(email)
-            || senha.Length < 8 || senha.Length > 128)
+        if (string.IsNullOrWhiteSpace(nome) || nome.Trim().Length > 100 ||
+            !new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(email) || email.Length > 150 ||
+            senha.Length < 8 || senha.Length > 128 || (telefone?.Length ?? 0) > 20)
             return false;
 
         await using var db = await factory.CreateDbContextAsync(ct);
@@ -43,8 +45,16 @@ public sealed class ContaService(
         };
         usuario.SenhaHash = hasher.HashPassword(usuario, senha);
         db.Set<UsuarioComercial>().Add(usuario);
-        await db.SaveChangesAsync(ct);
-        return true;
+        try
+        {
+            await db.SaveChangesAsync(ct);
+            return true;
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            // Dois cadastros simultâneos com o mesmo e-mail: o índice único do banco é a autoridade final.
+            return false;
+        }
     }
 
     public async Task<UsuarioComercial?> AutenticarAsync(string email, string senha, CancellationToken ct = default)
@@ -86,6 +96,8 @@ public sealed class ContaService(
         return await db.VendaComercial.AsNoTracking()
             .Where(v => db.Set<UsuarioComercial>().Any(u => u.Id == usuarioId && u.ClienteId == v.ClienteId))
             .Include(v => v.ItensVenda).ThenInclude(i => i.ProdutoComercial)
+            .Include(v => v.Pagamentos)
+            .Include(v => v.Historico)
             .OrderByDescending(v => v.Data_Hora).ToListAsync(ct);
     }
 

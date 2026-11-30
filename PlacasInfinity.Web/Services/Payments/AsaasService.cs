@@ -17,8 +17,12 @@ public sealed class AsaasService
         var config = options.Value;
         if (!Uri.TryCreate(config.BaseUrl, UriKind.Absolute, out var baseUri) ||
             baseUri.Scheme != Uri.UriSchemeHttps ||
-            !string.Equals(baseUri.Host, "api-sandbox.asaas.com", StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException("Este build de testes aceita somente https://api-sandbox.asaas.com/v3/.");
+            !new[] { "api-sandbox.asaas.com", "api.asaas.com" }
+                .Contains(baseUri.Host, StringComparer.OrdinalIgnoreCase) ||
+            !baseUri.AbsolutePath.TrimEnd('/').Equals("/v3", StringComparison.OrdinalIgnoreCase) ||
+            !string.IsNullOrEmpty(baseUri.Query) || !string.IsNullOrEmpty(baseUri.Fragment))
+            throw new InvalidOperationException(
+                "Asaas:BaseUrl deve ser https://api-sandbox.asaas.com/v3/ (Sandbox) ou https://api.asaas.com/v3/ (Produção).");
 
         _http = http;
         _http.Timeout = TimeSpan.FromSeconds(30);
@@ -32,7 +36,7 @@ public sealed class AsaasService
     private void GarantirConfiguracao()
     {
         if (!_http.DefaultRequestHeaders.Contains("access_token"))
-            throw new InvalidOperationException("Configure Asaas:ApiKey com a chave da conta Sandbox.");
+            throw new InvalidOperationException("Configure Asaas:ApiKey com a chave correspondente ao ambiente selecionado em Asaas:BaseUrl.");
     }
 
     public async Task<(bool Sucesso, int StatusCode, string Resposta)> TestarConexaoAsync(CancellationToken ct = default)
@@ -74,8 +78,8 @@ public sealed class AsaasService
         GarantirConfiguracao();
         if (string.IsNullOrWhiteSpace(customerId) || customerId.Length > 80)
             throw new InvalidOperationException("Identificador de cliente Asaas inválido.");
-        if (vendaId <= 0 || valor <= 0 || valor > 1_000_000m)
-            throw new InvalidOperationException("Pedido ou valor da cobrança inválido.");
+        if (vendaId <= 0 || valor < 5m || valor > 1_000_000m)
+            throw new InvalidOperationException("O pedido deve ter um valor entre R$ 5,00 e R$ 1.000.000,00 para gerar uma cobrança PIX.");
         var body = new
         {
             customer = customerId,
@@ -91,6 +95,43 @@ public sealed class AsaasService
             throw new InvalidOperationException(ExtrairErro(json, (int)response.StatusCode));
         return JsonSerializer.Deserialize<AsaasPaymentResponse>(json, JsonOptions)
             ?? throw new InvalidOperationException("Resposta inválida ao criar cobrança no Asaas.");
+    }
+
+    public async Task<IReadOnlyList<AsaasPaymentResponse>> ListarCobrancasPorReferenciaAsync(string externalReference, CancellationToken ct = default)
+    {
+        GarantirConfiguracao();
+        if (string.IsNullOrWhiteSpace(externalReference) || externalReference.Length > 100)
+            throw new InvalidOperationException("Referência externa inválida para consulta de cobranças.");
+        using var response = await _http.GetAsync($"payments?externalReference={Uri.EscapeDataString(externalReference)}&limit=100", ct);
+        var json = await response.Content.ReadAsStringAsync(ct);
+        if (!response.IsSuccessStatusCode)
+            throw new InvalidOperationException(ExtrairErro(json, (int)response.StatusCode));
+        var result = JsonSerializer.Deserialize<AsaasPaymentListResponse>(json, JsonOptions);
+        return result?.Data is { } data ? data : Array.Empty<AsaasPaymentResponse>();
+    }
+
+    public async Task<AsaasPaymentResponse> ObterCobrancaAsync(string paymentId, CancellationToken ct = default)
+    {
+        GarantirConfiguracao();
+        if (string.IsNullOrWhiteSpace(paymentId) || paymentId.Length > 150)
+            throw new InvalidOperationException("Identificador de cobrança Asaas inválido.");
+        using var response = await _http.GetAsync($"payments/{Uri.EscapeDataString(paymentId)}", ct);
+        var json = await response.Content.ReadAsStringAsync(ct);
+        if (!response.IsSuccessStatusCode)
+            throw new InvalidOperationException(ExtrairErro(json, (int)response.StatusCode));
+        return JsonSerializer.Deserialize<AsaasPaymentResponse>(json, JsonOptions)
+            ?? throw new InvalidOperationException("Resposta inválida ao consultar cobrança no Asaas.");
+    }
+
+    public async Task CancelarCobrancaAsync(string paymentId, CancellationToken ct = default)
+    {
+        GarantirConfiguracao();
+        if (string.IsNullOrWhiteSpace(paymentId) || paymentId.Length > 150)
+            throw new InvalidOperationException("Identificador de cobrança Asaas inválido.");
+        using var response = await _http.DeleteAsync($"payments/{Uri.EscapeDataString(paymentId)}", ct);
+        if (response.IsSuccessStatusCode) return;
+        var json = await response.Content.ReadAsStringAsync(ct);
+        throw new InvalidOperationException(ExtrairErro(json, (int)response.StatusCode));
     }
 
     public async Task<AsaasPixQrCodeResponse> ObterQrCodePixAsync(string paymentId, CancellationToken ct = default)
@@ -126,12 +167,15 @@ public sealed class AsaasService
 }
 
 public sealed class AsaasCustomerResponse { public string? Id { get; set; } }
+public sealed class AsaasPaymentListResponse { public List<AsaasPaymentResponse>? Data { get; set; } }
 public sealed class AsaasPaymentResponse
 {
     public string? Id { get; set; }
     public string? Status { get; set; }
     public string? BillingType { get; set; }
     public decimal Value { get; set; }
+    public string? ExternalReference { get; set; }
+    public string? Customer { get; set; }
 }
 public sealed class AsaasPixQrCodeResponse
 {

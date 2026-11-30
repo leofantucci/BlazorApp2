@@ -25,7 +25,7 @@ public class Pagamento
     [StringLength(80)] public string Provedor { get; set; } = "Manual";
     [StringLength(150)] public string? TransacaoExternaId { get; set; }
     [StringLength(80)] public string? StatusProvedor { get; set; }
-    [StringLength(12000)] public string? PixQrCodeBase64 { get; set; }
+    [StringLength(100000)] public string? PixQrCodeBase64 { get; set; }
     [StringLength(2000)] public string? PixCopiaECola { get; set; }
     public DateTime? PixExpiracaoUtc { get; set; }
     [StringLength(2000)] public string? PayloadRetorno { get; set; }

@@ -74,3 +74,19 @@ O Asaas não consegue acessar `localhost`. Exponha temporariamente a aplicação
 - A rota `/dev/asaas-status` continua disponível somente em Development e não é publicada em Production.
 - Este pacote não ativa `Development` no Render. Mantenha `ASPNETCORE_ENVIRONMENT=Production`.
 - A aplicação não executa migrations automaticamente. Aplique-as explicitamente antes do primeiro deploy que use o PIX.
+
+## Recuperação de cobranças e variáveis de ambiente
+
+O fluxo de recuperação consulta a cobrança pelo ID e, quando a referência local ainda não foi persistida após um timeout, pesquisa o Asaas por `externalReference`. Se o QR estiver expirado, a aplicação solicita a remoção da cobrança antiga e só cria outra depois de consultar e confirmar o estado `DELETED` no provedor. O pedido e os itens originais permanecem vinculados à nova tentativa.
+
+Configure também:
+
+```dotenv
+ASAAS__APIKEY="SUA_CHAVE_SANDBOX"
+ASAAS__BASEURL="https://api-sandbox.asaas.com/v3/"
+ASAAS__WEBHOOKTOKEN="SEGREDO_LONGO_ALEATORIO"
+```
+
+No webhook do Asaas, use `https://SEU_DOMINIO/webhooks/asaas` e configure o token de autenticação com o mesmo valor de `ASAAS__WEBHOOKTOKEN`. Em produção, substitua a chave e a URL pelo ambiente de produção. Nunca misture chave Sandbox com URL de produção (ou vice-versa).
+
+A pesquisa por `externalReference` é uma reconciliação pontual; o acompanhamento contínuo de status permanece baseado em webhooks.

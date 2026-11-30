@@ -12,6 +12,7 @@ namespace PlacasInfinity.Web.Services.Payments;
 public sealed class AsaasWebhookService(
     IDbContextFactory<MyDBContext> contextFactory,
     IOptions<AsaasOptions> options,
+    AsaasService asaasService,
     ILogger<AsaasWebhookService> logger)
 {
     public bool ValidarToken(string? recebido)
@@ -63,6 +64,21 @@ public sealed class AsaasWebhookService(
         await using var db = await contextFactory.CreateDbContextAsync(ct);
         if (await db.AsaasWebhookEventos.AnyAsync(e => e.EventoExternoId == eventId, ct)) return;
 
+        // O webhook é autenticado pelo token, mas o estado financeiro é conferido diretamente no Asaas.
+        var remoto = await asaasService.ObterCobrancaAsync(paymentId, ct);
+        var statusRemotoCompativel = statusEsperado switch
+        {
+            "CONFIRMED" => remoto.Status is "CONFIRMED" or "RECEIVED",
+            "RECEIVED" => remoto.Status == "RECEIVED",
+            "DELETED" => remoto.Status == "DELETED",
+            "REFUNDED" => remoto.Status == "REFUNDED",
+            "PARTIALLY_REFUNDED" => remoto.Status == "PARTIALLY_REFUNDED",
+            _ => false
+        };
+        if (!string.Equals(remoto.ExternalReference, externalReference, StringComparison.Ordinal) ||
+            remoto.Value != value.Value || !statusRemotoCompativel)
+            throw new InvalidOperationException("A consulta ao Asaas não confirmou os dados financeiros do webhook.");
+
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         db.AsaasWebhookEventos.Add(new AsaasWebhookEvento
         {
@@ -79,21 +95,25 @@ public sealed class AsaasWebhookService(
 
         if (registro is not null)
         {
+            // Compartilha o mesmo lock da recuperação de PIX e serializa eventos distintos da mesma venda.
+            await db.Database.ExecuteSqlInterpolatedAsync(
+                $"SELECT pg_advisory_xact_lock(73142, {registro.VendaComercialId})", ct);
+            await db.Entry(registro).ReloadAsync(ct);
+            await db.Entry(registro.VendaComercial).ReloadAsync(ct);
+
             if (!string.Equals(externalReference, $"venda-{registro.VendaComercialId}", StringComparison.Ordinal))
                 throw new InvalidOperationException("A referência externa do webhook não corresponde à venda.");
             if (value.HasValue && value.Value != registro.Valor)
                 throw new InvalidOperationException("O valor informado pelo webhook não corresponde ao pagamento registrado.");
 
-            registro.StatusProvedor = status;
+            registro.StatusProvedor = remoto.Status ?? status;
             // Persistir somente metadados necessários; o payload bruto pode conter dados pessoais.
             registro.PayloadRetorno = JsonSerializer.Serialize(new { id = paymentId, status, evento = eventName });
             switch (eventName)
             {
                 case "PAYMENT_CONFIRMED":
-                    // Pagamento efetuado, mas o saldo ainda não está disponível no Asaas.
-                    // Mantemos a venda aguardando até PAYMENT_RECEIVED.
-                    break;
                 case "PAYMENT_RECEIVED":
+                    // Ambos representam pagamento confirmado pelo provedor; não aguardar evento secundário.
                     registro.Status = StatusPagamento.Aprovado;
                     registro.DataConfirmacaoUtc ??= DateTime.UtcNow;
                     if (registro.VendaComercial.Status == StatusVendaComercial.AguardandoPagamento)
@@ -103,7 +123,7 @@ public sealed class AsaasWebhookService(
                         {
                             Status = StatusVendaComercial.Pago,
                             DataHoraUtc = DateTime.UtcNow,
-                            Observacao = "Pagamento PIX recebido e disponibilizado pelo Asaas."
+                            Observacao = "Pagamento PIX confirmado pelo Asaas."
                         });
                     }
                     break;
@@ -111,15 +131,31 @@ public sealed class AsaasWebhookService(
                     if (registro.Status == StatusPagamento.Pendente)
                     {
                         registro.Status = StatusPagamento.Cancelado;
-                        if (registro.VendaComercial.Status == StatusVendaComercial.AguardandoPagamento)
-                            registro.VendaComercial.Status = StatusVendaComercial.Cancelado;
+                        registro.VendaComercial.Historico.Add(new ControleComercial
+                        {
+                            Status = registro.VendaComercial.Status,
+                            DataHoraUtc = DateTime.UtcNow,
+                            Observacao = "Cobrança PIX cancelada no Asaas; pedido mantido para nova tentativa de pagamento."
+                        });
                     }
                     break;
                 case "PAYMENT_REFUNDED":
                     registro.Status = StatusPagamento.Estornado;
+                    registro.VendaComercial.Historico.Add(new ControleComercial
+                    {
+                        Status = registro.VendaComercial.Status,
+                        DataHoraUtc = DateTime.UtcNow,
+                        Observacao = "Estorno integral confirmado pelo Asaas."
+                    });
                     break;
                 case "PAYMENT_PARTIALLY_REFUNDED":
-                    // O enum interno não possui estorno parcial; o status original fica em StatusProvedor.
+                    // O enum interno não possui estorno parcial; o status do provedor e o histórico preservam o evento.
+                    registro.VendaComercial.Historico.Add(new ControleComercial
+                    {
+                        Status = registro.VendaComercial.Status,
+                        DataHoraUtc = DateTime.UtcNow,
+                        Observacao = "Estorno parcial registrado pelo Asaas."
+                    });
                     break;
                 case "PAYMENT_CREDIT_CARD_CAPTURE_REFUSED":
                     registro.Status = StatusPagamento.Recusado;

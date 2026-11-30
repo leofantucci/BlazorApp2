@@ -1,9 +1,12 @@
 @page "/pedido/{VendaId:int}"
 @implements IDisposable
 @inject LojaService Loja
+@inject CarrinhoState Carrinho
 @inject IJSRuntime JS
 @inject NavigationManager Navigation
+@inject AuthenticationStateProvider AuthProvider
 @inject ILogger<PedidoConfirmado> Logger
+@using System.Security.Claims
 
 <PageTitle>Pagamento PIX | Placas Infinity</PageTitle>
 <div class="store-shell confirmation-shell">
@@ -24,19 +27,58 @@
             <h1>@(_pagamento?.Status == StatusPagamento.Aprovado ? "Pagamento confirmado!" : "Finalize seu pagamento")</h1>
             <p>Seu pedido foi registrado. O status é atualizado após a confirmação recebida do Asaas.</p>
             <div class="confirmation-details">
+                <span>Data da compra</span><strong>@_venda.Data_Hora.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</strong>
                 <span>Status do pedido</span><strong>@DescricaoStatusVenda(_venda.Status)</strong>
                 <span>Status do PIX</span><strong>@DescricaoStatusPagamento(_pagamento)</strong>
+                <span>Subtotal</span><strong>@_venda.Subtotal.ToString("C2", new System.Globalization.CultureInfo("pt-BR"))</strong>
+                <span>Frete</span><strong>@_venda.Frete.ToString("C2", new System.Globalization.CultureInfo("pt-BR"))</strong>
+                <span>Desconto</span><strong>@_venda.Desconto.ToString("C2", new System.Globalization.CultureInfo("pt-BR"))</strong>
                 <span>Total</span><strong>@_venda.Total.ToString("C2", new System.Globalization.CultureInfo("pt-BR"))</strong>
             </div>
+            <section class="order-detail-section">
+                <h2>Produtos do pedido</h2>
+                @foreach (var item in _venda.ItensVenda)
+                {
+                    <div class="order-detail-line"><span>@item.Quantidade × @item.ProdutoComercial.Nome</span><strong>@item.Subtotal.ToString("C2", new System.Globalization.CultureInfo("pt-BR"))</strong></div>
+                }
+            </section>
+            <section class="order-detail-section">
+                <h2>Endereço de entrega</h2>
+                <p>@_venda.EnderecoEntrega</p>
+                <p>@_venda.CidadeEntrega - @_venda.EstadoEntrega, CEP @_venda.CEPEntrega</p>
+            </section>
+            @if (_venda.Pagamentos.Count > 0)
+            {
+                <section class="order-detail-section">
+                    <h2>Histórico de pagamentos</h2>
+                    @foreach (var tentativa in _venda.Pagamentos.OrderBy(p => p.Id))
+                    {
+                        <div class="order-history-line">
+                            <strong>@DescricaoStatusPagamento(tentativa) · @tentativa.Valor.ToString("C2", new System.Globalization.CultureInfo("pt-BR"))</strong>
+                            <span>@tentativa.DataHora.ToLocalTime().ToString("dd/MM/yyyy HH:mm") · @tentativa.Provedor</span>
+                        </div>
+                    }
+                </section>
+            }
+            @if (_venda.Historico.Count > 0)
+            {
+                <section class="order-detail-section">
+                    <h2>Histórico do pedido</h2>
+                    @foreach (var movimento in _venda.Historico.OrderBy(h => h.DataHoraUtc))
+                    {
+                        <div class="order-history-line"><strong>@DescricaoStatusVenda(movimento.Status)</strong><span>@movimento.DataHoraUtc.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span><p>@movimento.Observacao</p></div>
+                    }
+                </section>
+            }
             @if (_pagamento?.Status == StatusPagamento.Aprovado)
             {
                 <p class="pix-success">Pagamento identificado e registrado no sistema.</p>
             }
-            else if (!string.IsNullOrWhiteSpace(_pagamento?.PixQrCodeBase64))
+            else if (_pagamento?.Status == StatusPagamento.Pendente && !string.IsNullOrWhiteSpace(_pagamento.PixQrCodeBase64))
             {
                 <div class="pix-panel">
                     <h2>Escaneie o QR Code PIX</h2>
-                    <img class="pix-qr" src="data:image/png;base64,@_pagamento.PixQrCodeBase64" alt="QR Code PIX do pedido @_venda.Id" />
+                    <img class="pix-qr" src="@QrCodeSrc" alt="QR Code PIX do pedido @_venda.Id" />
                     <label for="pix-payload">PIX Copia e Cola</label>
                     <textarea id="pix-payload" readonly>@_pagamento.PixCopiaECola</textarea>
                     <button class="store-primary" type="button" @onclick="CopiarPixAsync">Copiar código PIX</button>
@@ -44,14 +86,24 @@
                     {
                         <small>Expira em @_pagamento.PixExpiracaoUtc.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</small>
                     }
+                    <button class="checkout-back-cart" type="button" @onclick="GerarPixAsync" disabled="@_gerando">@(_gerando ? "Verificando..." : "Verificar pagamento / atualizar PIX")</button>
                 </div>
             }
             else
             {
-                <p class="store-message">A cobrança PIX ainda não foi gerada.</p>
-                <button class="store-primary" type="button" @onclick="GerarPixAsync" disabled="@_gerando">@(_gerando ? "Gerando PIX..." : "Gerar / tentar novamente PIX")</button>
+                <p class="store-message">@(_pagamento?.Status == StatusPagamento.Cancelado ? "A cobrança anterior foi cancelada. Consulte o Asaas para gerar uma nova tentativa." : "A cobrança PIX ainda não foi gerada ou o Asaas ainda não disponibilizou os dados do QR Code.")</p>
+                <button class="store-primary" type="button" @onclick="GerarPixAsync" disabled="@_gerando">@(_gerando ? "Verificando..." : "Gerar / recuperar PIX")</button>
             }
             @if (!string.IsNullOrWhiteSpace(_erro)) { <p class="store-error">@_erro</p> }
+            @if (_venda.Status == StatusVendaComercial.Cancelado)
+            {
+                <p class="store-error">Este pedido foi cancelado. Entre em contato com a loja caso precise de ajuda.</p>
+            }
+            @if (_venda.Status == StatusVendaComercial.Recebido)
+            {
+                <button class="store-primary" type="button" @onclick="ComprarNovamenteAsync">Comprar novamente</button>
+            }
+            <a class="checkout-back-cart" href="/meus-pedidos">Voltar aos meus pedidos</a>
             <a class="checkout-back-cart" href="/">Voltar à loja</a>
             <small>Não feche esta página se quiser acompanhar a atualização. A confirmação depende do retorno oficial do Asaas.</small>
         </section>
@@ -67,12 +119,31 @@
     private bool _carregando = true;
     private bool _gerando;
     private string? _erro;
+    private string? QrCodeSrc => string.IsNullOrWhiteSpace(_pagamento?.PixQrCodeBase64)
+        ? null
+        : _pagamento.PixQrCodeBase64.StartsWith("data:image/", StringComparison.OrdinalIgnoreCase)
+            ? _pagamento.PixQrCodeBase64
+            : $"data:image/png;base64,{_pagamento.PixQrCodeBase64}";
     private PeriodicTimer? _timer;
     private CancellationTokenSource? _timerCts;
 
     protected override async Task OnParametersSetAsync()
     {
         await AtualizarAsync();
+        if (_venda?.Status == StatusVendaComercial.AguardandoPagamento && _pagamento?.Status != StatusPagamento.Aprovado)
+        {
+            try
+            {
+                // Ao abrir Pagar agora, reconcilia a cobrança no provedor e recupera ou substitui o PIX se necessário.
+                await Loja.GerarCobrancaPixAsync(VendaId, ChaveAcesso);
+                await AtualizarAsync();
+            }
+            catch (Exception ex)
+            {
+                Logger.LogWarning(ex, "Não foi possível reconciliar o PIX do pedido {VendaId} ao abrir a página.", VendaId);
+                _erro = "Não conseguimos consultar seu pagamento agora. Tente novamente em instantes.";
+            }
+        }
         _timerCts?.Cancel();
         _timerCts?.Dispose();
         _timerCts = new CancellationTokenSource();
@@ -93,7 +164,10 @@
 
     private async Task AtualizarAsync()
     {
-        var dados = await Loja.ObterPedidoPagamentoAsync(VendaId, ChaveAcesso);
+        var auth = await AuthProvider.GetAuthenticationStateAsync();
+        var rawId = auth.User.FindFirstValue(ClaimTypes.NameIdentifier);
+        int? usuarioId = int.TryParse(rawId, out var parsedId) ? parsedId : null;
+        var dados = await Loja.ObterPedidoPagamentoAsync(VendaId, ChaveAcesso, usuarioId);
         _venda = dados.Venda;
         _pagamento = dados.Pagamento;
         _carregando = false;
@@ -117,6 +191,16 @@
     {
         if (!string.IsNullOrWhiteSpace(_pagamento?.PixCopiaECola))
             await JS.InvokeVoidAsync("navigator.clipboard.writeText", _pagamento.PixCopiaECola);
+    }
+
+    private async Task ComprarNovamenteAsync()
+    {
+        if (_venda is null) return;
+        await Carrinho.CarregarAsync(JS);
+        foreach (var item in _venda.ItensVenda)
+            Carrinho.Adicionar(item.ProdutoComercialId, item.Quantidade);
+        await Carrinho.SalvarAsync(JS);
+        Navigation.NavigateTo("/comprar");
     }
 
     private static string DescricaoStatusVenda(StatusVendaComercial status) => status switch

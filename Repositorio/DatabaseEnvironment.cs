@@ -6,9 +6,6 @@ public static class DatabaseEnvironment
 {
     public static void Load()
     {
-        if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("DATABASE_URL")))
-            return;
-
         var directories = new[]
         {
             new DirectoryInfo(Directory.GetCurrentDirectory()),
@@ -26,7 +23,7 @@ public static class DatabaseEnvironment
                 foreach (var rawLine in File.ReadAllLines(path))
                 {
                     var line = rawLine.Trim();
-                    if (line.Length == 0 || line.StartsWith("#"))
+                    if (line.Length == 0 || line.StartsWith("#", StringComparison.Ordinal))
                         continue;
 
                     var separator = line.IndexOf('=');
@@ -35,18 +32,20 @@ public static class DatabaseEnvironment
 
                     var key = line[..separator].Trim();
                     var value = line[(separator + 1)..].Trim();
+                    if (key.Length == 0)
+                        continue;
+
                     if (value.Length >= 2 &&
                         ((value[0] == '"' && value[^1] == '"') ||
                          (value[0] == (char)39 && value[^1] == (char)39)))
                         value = value[1..^1];
 
-                    if (key == "DATABASE_URL" &&
-                        string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(key)))
+                    // Variáveis definidas pelo ambiente/Render têm precedência sobre o arquivo local.
+                    if (Environment.GetEnvironmentVariable(key) is null)
                         Environment.SetEnvironmentVariable(key, value);
                 }
 
-                if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("DATABASE_URL")))
-                    return;
+                return;
             }
         }
     }

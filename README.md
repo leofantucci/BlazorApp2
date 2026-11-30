@@ -61,3 +61,10 @@ dotnet run --project PlacasInfinity.Web
 ```
 
 Não execute as duas aplicações contra um banco sem antes aplicar a migration compartilhada. As aplicações usam o mesmo banco; as migrations continuam centralizadas em `Repositorio`.
+
+
+## Publicação da loja pública
+
+Consulte [`GUIA_PUBLICACAO_RENDER_NEON_ASAAS.md`](GUIA_PUBLICACAO_RENDER_NEON_ASAAS.md) para o passo a passo de NeonDB, migrations, Render, domínio `placas.infinity-solucoes.com` e configuração do Asaas Sandbox/Produção.
+
+O checkout da loja pública exige conta autenticada para registrar pedidos; visitantes continuam livres para navegar e montar o carrinho.
