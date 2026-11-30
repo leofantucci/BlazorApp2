@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
 using System.Security.Claims;
@@ -12,6 +12,8 @@ using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.RateLimiting;
 using System.Threading.RateLimiting;
 using PlacasInfinity.Web.Services.Payments;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
 
 DatabaseEnvironment.Load();
 
@@ -82,6 +84,18 @@ builder.Services.Configure<LojaOptions>(
 
 builder.Services.AddHttpClient<AsaasService>();
 builder.Services.AddScoped<AsaasWebhookService>();
+// O key ring é compartilhado pelo PostgreSQL/Neon, sem depender de disco persistente.
+var dataProtectionRepository = new PostgresXmlRepository(connectionString);
+builder.Services.AddDataProtection()
+    .SetApplicationName("PlacasInfinity");
+builder.Services.Configure<KeyManagementOptions>(options =>
+{
+    options.XmlRepository = dataProtectionRepository;
+});
+
+// Cria somente a tabela auxiliar do Data Protection, se ainda não existir.
+// As tabelas e os dados comerciais existentes não são modificados por esta operação.
+await PostgresXmlRepository.EnsureTableAsync(connectionString);
 
 var app = builder.Build();
 
