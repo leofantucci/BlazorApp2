@@ -1,0 +1,125 @@
+@page "/meus-pedidos"
+@attribute [Authorize]
+@inject ContaService Conta
+@inject LojaService Loja
+@inject AuthenticationStateProvider AuthProvider
+@using System.Security.Claims
+@using System.Globalization
+
+<PageTitle>Meus pedidos | Placas Infinity</PageTitle>
+<div class="store-shell account-shell">
+    <header class="store-header"><a class="store-brand" href="/">∞ <span>PLACAS INFINITY</span></a><a class="back-link" href="/minha-conta">← Minha conta</a></header>
+    <main class="orders-page">
+        <span class="eyebrow">ACOMPANHAMENTO</span><h1>Meus pedidos</h1>
+        <p class="orders-intro">Consulte suas compras, acompanhe cada etapa e retome pagamentos pendentes.</p>
+        @if (_carregando) { <p class="store-message">Buscando seus pedidos...</p> }
+        else if (_pedidos.Count == 0) { <div class="empty-catalog"><h2>Você ainda não tem pedidos.</h2><p>Quando fizer sua primeira compra, ela aparecerá aqui.</p><a class="store-primary" href="/#produtos">Explorar produtos</a></div> }
+        else
+        {
+            <div class="orders-toolbar">
+                <label for="filtro-pedidos">Filtrar pedidos</label>
+                <select id="filtro-pedidos" @bind="_filtro">
+                    <option value="todos">Todos os pedidos</option>
+                    <option value="pendentes">Aguardando pagamento</option>
+                    <option value="andamento">Em andamento</option>
+                    <option value="concluidos">Concluídos</option>
+                    <option value="cancelados">Cancelados</option>
+                </select>
+                <label for="ordem-pedidos">Ordenar</label>
+                <select id="ordem-pedidos" @bind="_ordem">
+                    <option value="recentes">Mais recentes</option>
+                    <option value="antigos">Mais antigos</option>
+                </select>
+            </div>
+            @if (!PedidosFiltrados.Any())
+            {
+                <div class="empty-catalog"><h2>Nenhum pedido nesta categoria.</h2><p>Altere o filtro para consultar outras compras.</p></div>
+            }
+            else
+            {
+                <div class="orders-list">
+                    @foreach (var pedido in PedidosFiltrados)
+                    {
+                        var pagamento = pedido.Pagamentos.OrderByDescending(p => p.Id).FirstOrDefault();
+                        var urlDetalhes = $"/pedido/{pedido.Id}?chave={Uri.EscapeDataString(Loja.GerarChaveAcessoPedido(pedido.Id))}";
+                        <article class="order-card" @key="pedido.Id">
+                            <div class="order-card-top"><div><span class="eyebrow">PEDIDO #@pedido.Id</span><p>@pedido.Data_Hora.ToLocalTime().ToString("dd/MM/yyyy 'às' HH:mm")</p></div><span class="order-status">@StatusTexto(pedido.Status)</span></div>
+                            <div class="order-items">
+                                @foreach (var item in pedido.ItensVenda) { <span>@item.Quantidade × @item.ProdutoComercial.Nome</span> }
+                            </div>
+                            <div class="order-card-bottom"><strong>@pedido.Total.ToString("C2", CultureInfo.GetCultureInfo("pt-BR"))</strong><span>@pedido.ItensVenda.Sum(x => x.Quantidade) item(ns)</span></div>
+                            @if (pagamento is not null)
+                            {
+                                <p class="order-payment-status">Pagamento: <strong>@PagamentoTexto(pagamento.Status)</strong></p>
+                                @if (pedido.Status == StatusVendaComercial.AguardandoPagamento && pagamento.PixExpiracaoUtc.HasValue)
+                                {
+                                    <small class="order-payment-expiry">Validade do PIX: @pagamento.PixExpiracaoUtc.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</small>
+                                }
+                            }
+                            @if (pedido.Status == StatusVendaComercial.AguardandoPagamento && pagamento?.Status != StatusPagamento.Aprovado)
+                            {
+                                <div class="order-actions"><a class="store-primary" href="@urlDetalhes">Pagar agora</a><a class="back-link" href="@urlDetalhes">Ver detalhes</a></div>
+                            }
+                            else
+                            {
+                                <div class="order-actions"><a class="back-link" href="@urlDetalhes">Ver detalhes do pedido</a></div>
+                            }
+                        </article>
+                    }
+                </div>
+            }
+        }
+    </main>
+</div>
+@code {
+    private List<VendaComercial> _pedidos = new();
+    private bool _carregando = true;
+    private string _filtro = "todos";
+    private string _ordem = "recentes";
+    private IEnumerable<VendaComercial> PedidosFiltrados
+    {
+        get
+        {
+            IEnumerable<VendaComercial> filtrados = _filtro switch
+            {
+                "pendentes" => _pedidos.Where(p => p.Status == StatusVendaComercial.AguardandoPagamento),
+                "andamento" => _pedidos.Where(p => p.Status is StatusVendaComercial.Pago or StatusVendaComercial.EmProducao or StatusVendaComercial.Pronto or StatusVendaComercial.Enviado),
+                "concluidos" => _pedidos.Where(p => p.Status == StatusVendaComercial.Recebido),
+                "cancelados" => _pedidos.Where(p => p.Status == StatusVendaComercial.Cancelado),
+                _ => _pedidos
+            };
+            return _ordem == "antigos"
+                ? filtrados.OrderBy(p => p.Data_Hora)
+                : filtrados.OrderByDescending(p => p.Data_Hora);
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var state = await AuthProvider.GetAuthenticationStateAsync();
+        var raw = state.User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (int.TryParse(raw, out var id)) _pedidos = await Conta.ListarPedidosAsync(id);
+        _carregando = false;
+    }
+    private static string PagamentoTexto(StatusPagamento status) => status switch
+    {
+        StatusPagamento.Pendente => "Aguardando pagamento",
+        StatusPagamento.Aprovado => "Confirmado",
+        StatusPagamento.Recusado => "Recusado",
+        StatusPagamento.Estornado => "Estornado",
+        StatusPagamento.Cancelado => "Cancelado",
+        _ => status.ToString()
+    };
+
+    private static string StatusTexto(StatusVendaComercial status) => status switch
+    {
+        StatusVendaComercial.AguardandoPagamento => "Aguardando pagamento",
+        StatusVendaComercial.Pago => "Pagamento confirmado",
+        StatusVendaComercial.EmProducao => "Em produção",
+        StatusVendaComercial.Pronto => "Pronto",
+        StatusVendaComercial.Enviado => "Enviado",
+        StatusVendaComercial.Recebido => "Entregue",
+        StatusVendaComercial.Cancelado => "Cancelado",
+        _ => status.ToString()
+    };
+}

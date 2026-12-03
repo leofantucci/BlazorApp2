@@ -1,0 +1,300 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Identity;
+using System.Security.Claims;
+using TechToysDominio;
+using PlacasInfinity.Web.Components;
+using Repositorio;
+using PlacasInfinity.Web.Services;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.RateLimiting;
+using System.Threading.RateLimiting;
+using PlacasInfinity.Web.Services.Payments;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
+
+DatabaseEnvironment.Load();
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    // A aplicação é publicada atrás do proxy gerenciado do Render.
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
+
+builder.Services.AddRazorComponents()
+    .AddInteractiveServerComponents();
+builder.Services.AddCascadingAuthenticationState();
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.LoginPath = "/conta";
+        options.AccessDeniedPath = "/conta";
+        options.Cookie.Name = "PlacasInfinity.Auth";
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SameSite = SameSiteMode.Lax;
+        options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
+            ? CookieSecurePolicy.SameAsRequest
+            : CookieSecurePolicy.Always;
+        options.ExpireTimeSpan = TimeSpan.FromDays(14);
+        options.SlidingExpiration = true;
+    });
+builder.Services.AddAuthorization();
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("account", context => RateLimitPartition.GetFixedWindowLimiter(
+        partitionKey: context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        factory: _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 10,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0,
+            AutoReplenishment = true
+        }));
+});
+builder.Services.AddScoped<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();
+
+// Banco de dados compartilhado com o Gestão Infinity
+var connectionString = ConnectionStringResolver.Resolve(
+    Environment.GetEnvironmentVariable("DATABASE_URL"),
+    builder.Configuration.GetConnectionString("DefaultConnection"));
+
+if (string.IsNullOrWhiteSpace(connectionString))
+{
+    throw new InvalidOperationException(
+        "Connection string não encontrada. Defina a variável DATABASE_URL.");
+}
+
+builder.Services.AddDbContextFactory<MyDBContext>(
+    options => options.UseNpgsql(connectionString),
+    ServiceLifetime.Scoped);
+builder.Services.AddScoped<LojaService>();
+builder.Services.AddScoped<ContaService>();
+builder.Services.AddScoped<CarrinhoState>();
+builder.Services.AddOptions<AsaasOptions>()
+    .Bind(builder.Configuration.GetSection("Asaas"))
+    .Validate(options =>
+    {
+        if (!builder.Environment.IsProduction()) return true;
+        return !string.IsNullOrWhiteSpace(options.ApiKey) &&
+               options.BaseUrl.TrimEnd('/').Equals("https://api.asaas.com/v3", StringComparison.OrdinalIgnoreCase) &&
+               !string.IsNullOrWhiteSpace(options.WebhookToken) &&
+               options.WebhookToken.Length >= 32 &&
+               !options.WebhookToken.Any(char.IsWhiteSpace);
+    }, "Em Production, configure uma API Key Asaas de produção, BaseUrl https://api.asaas.com/v3/ e WebhookToken aleatório com pelo menos 32 caracteres.")
+    .ValidateOnStart();
+builder.Services.Configure<LojaOptions>(
+    builder.Configuration.GetSection("Loja"));
+
+builder.Services.AddHttpClient<AsaasService>();
+builder.Services.AddScoped<AsaasWebhookService>();
+// O key ring é compartilhado pelo PostgreSQL/Neon, sem depender de disco persistente.
+var dataProtectionRepository = new PostgresXmlRepository(connectionString);
+builder.Services.AddDataProtection()
+    .SetApplicationName("PlacasInfinity");
+builder.Services.Configure<KeyManagementOptions>(options =>
+{
+    options.XmlRepository = dataProtectionRepository;
+});
+
+// Cria somente a tabela auxiliar do Data Protection, se ainda não existir.
+// As tabelas e os dados comerciais existentes não são modificados por esta operação.
+await PostgresXmlRepository.EnsureTableAsync(connectionString);
+
+var app = builder.Build();
+
+if (!app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler("/Error", createScopeForErrors: true);
+    app.UseHsts();
+}
+
+app.UseStatusCodePagesWithReExecute(
+    "/not-found",
+    createScopeForStatusCodePages: true);
+
+app.UseForwardedHeaders();
+app.UseRouting();
+app.UseRateLimiter();
+app.UseHttpsRedirection();
+app.Use(async (context, next) =>
+{
+    context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    context.Response.Headers["X-Frame-Options"] = "DENY";
+    context.Response.Headers["Referrer-Policy"] = "no-referrer";
+    context.Response.Headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
+    if (context.Request.Path.StartsWithSegments("/pedido"))
+        context.Response.Headers["Cache-Control"] = "no-store";
+    await next();
+});
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseAntiforgery();
+
+static string ObterDestinoLocal(string? destino) =>
+    !string.IsNullOrWhiteSpace(destino) && destino.StartsWith("/", StringComparison.Ordinal) &&
+    !destino.StartsWith("//", StringComparison.Ordinal) && !destino.Contains('\\')
+        ? destino : "/minha-conta";
+
+app.MapPost("/conta/cadastrar", async (HttpContext http, ContaService conta, IAntiforgery antiforgery) =>
+{
+    await antiforgery.ValidateRequestAsync(http);
+    var form = await http.Request.ReadFormAsync();
+    var nome = form["Nome"].ToString();
+    var email = form["Email"].ToString();
+    var senha = form["Senha"].ToString();
+    var telefone = form["Telefone"].ToString();
+    var destino = ObterDestinoLocal(form["ReturnUrl"].ToString());
+    if (!await conta.RegistrarAsync(nome, email, senha, telefone))
+        return Results.Redirect("/conta?erro=cadastro" + (destino == "/minha-conta" ? "" : "&returnUrl=" + Uri.EscapeDataString(destino)));
+    var usuario = await conta.AutenticarAsync(email, senha);
+    if (usuario is null) return Results.Redirect("/conta?erro=login");
+    await http.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, ContaService.CriarPrincipal(usuario),
+        new Microsoft.AspNetCore.Authentication.AuthenticationProperties
+        {
+            IsPersistent = true,
+            ExpiresUtc = DateTimeOffset.UtcNow.AddDays(14)
+        });
+    return Results.Redirect(destino);
+}).RequireRateLimiting("account");
+
+app.MapPost("/conta/entrar", async (HttpContext http, ContaService conta, IAntiforgery antiforgery) =>
+{
+    await antiforgery.ValidateRequestAsync(http);
+    var form = await http.Request.ReadFormAsync();
+    var destino = ObterDestinoLocal(form["ReturnUrl"].ToString());
+    var usuario = await conta.AutenticarAsync(form["Email"].ToString(), form["Senha"].ToString());
+    if (usuario is null) return Results.Redirect("/conta?erro=credenciais" + (destino == "/minha-conta" ? "" : "&returnUrl=" + Uri.EscapeDataString(destino)));
+    await http.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, ContaService.CriarPrincipal(usuario),
+        new Microsoft.AspNetCore.Authentication.AuthenticationProperties
+        {
+            IsPersistent = true,
+            ExpiresUtc = DateTimeOffset.UtcNow.AddDays(14)
+        });
+    return Results.Redirect(destino);
+}).RequireRateLimiting("account");
+
+app.MapPost("/conta/sair", async (HttpContext http, IAntiforgery antiforgery) =>
+{
+    await antiforgery.ValidateRequestAsync(http);
+    await http.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+    return Results.Redirect("/");
+});
+
+app.MapPost("/conta/perfil", async (HttpContext http, ContaService conta, IAntiforgery antiforgery) =>
+{
+    await antiforgery.ValidateRequestAsync(http);
+    if (http.User.Identity?.IsAuthenticated != true) return Results.Redirect("/conta");
+    var rawId = http.User.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (!int.TryParse(rawId, out var id)) return Results.Redirect("/conta");
+    var f = await http.Request.ReadFormAsync();
+    var cliente = new Cliente
+    {
+        Nome = f["Nome"].ToString(), NomeFantasia = f["NomeFantasia"].ToString(),
+        TipoCliente = Enum.TryParse<TipoCliente>(f["TipoCliente"].ToString(), out var tipo) ? tipo : TipoCliente.PF,
+        CPF = f["CPF"].ToString(), CNPJ = f["CNPJ"].ToString(),
+        Telefone = f["Telefone"].ToString(), Endereco = f["Endereco"].ToString(),
+        Numero = f["Numero"].ToString(), Complemento = f["Complemento"].ToString(),
+        Bairro = f["Bairro"].ToString(), Cidade = f["Cidade"].ToString(),
+        Estado = f["Estado"].ToString(), CEP = f["CEP"].ToString()
+    };
+    if (string.IsNullOrWhiteSpace(cliente.Nome)) return Results.Redirect("/minha-conta?erro=nome");
+    await conta.AtualizarClienteAsync(id, cliente);
+    var usuarioAtualizado = await conta.ObterUsuarioAsync(id);
+    if (usuarioAtualizado is not null)
+        await http.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme,
+            ContaService.CriarPrincipal(usuarioAtualizado),
+            new Microsoft.AspNetCore.Authentication.AuthenticationProperties
+            {
+                IsPersistent = true,
+                ExpiresUtc = DateTimeOffset.UtcNow.AddDays(14)
+            });
+    return Results.Redirect("/minha-conta?salvo=1");
+}).RequireAuthorization();
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapGet("/dev/asaas-status",
+        async (AsaasService asaas) =>
+        {
+            var resultado =
+                await asaas.TestarConexaoAsync();
+
+            return Results.Json(new
+            {
+                conectado = resultado.Sucesso,
+                statusHttp = resultado.StatusCode,
+                resposta = resultado.Resposta
+            });
+        });
+}
+
+app.MapGet("/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous();
+
+// Readiness probe: além de responder HTTP, confirma que o PostgreSQL está acessível.
+app.MapGet("/health/ready", async (IDbContextFactory<MyDBContext> factory, CancellationToken ct) =>
+{
+    try
+    {
+        await using var db = await factory.CreateDbContextAsync(ct);
+        var conectado = await db.Database.CanConnectAsync(ct);
+        return conectado
+            ? Results.Ok(new { status = "ready", database = "ok" })
+            : Results.Json(new { status = "not_ready", database = "unavailable" }, statusCode: StatusCodes.Status503ServiceUnavailable);
+    }
+    catch
+    {
+        return Results.Json(new { status = "not_ready", database = "unavailable" }, statusCode: StatusCodes.Status503ServiceUnavailable);
+    }
+}).AllowAnonymous();
+
+app.MapPost("/webhooks/asaas", async Task<IResult> (HttpRequest request, AsaasWebhookService webhook, CancellationToken ct) =>
+{
+    var token = request.Headers["asaas-access-token"].FirstOrDefault();
+    if (!webhook.ValidarToken(token))
+        return Results.Unauthorized();
+
+    if (request.ContentLength is > 65536)
+        return Results.BadRequest(new { erro = "Payload maior que 64 KB." });
+    if (request.ContentType is null ||
+        !request.ContentType.StartsWith("application/json", StringComparison.OrdinalIgnoreCase))
+        return Results.BadRequest(new { erro = "Content-Type deve ser application/json." });
+
+    using var reader = new StreamReader(request.Body);
+    var buffer = new char[8192];
+    var bodyBuilder = new System.Text.StringBuilder();
+    int lidos;
+    while ((lidos = await reader.ReadAsync(buffer.AsMemory(), ct)) > 0)
+    {
+        if (bodyBuilder.Length + lidos > 65536)
+            return Results.BadRequest(new { erro = "Payload maior que 64 KB." });
+        bodyBuilder.Append(buffer, 0, lidos);
+    }
+    var body = bodyBuilder.ToString();
+    if (string.IsNullOrWhiteSpace(body))
+        return Results.BadRequest(new { erro = "Payload vazio." });
+
+    try
+    {
+        await webhook.ProcessarAsync(body, ct);
+        return Results.Ok(new { recebido = true });
+    }
+    catch (Exception ex)
+    {
+        app.Logger.LogError(ex, "Falha ao processar webhook do Asaas.");
+        return Results.Problem("Não foi possível processar o webhook.", statusCode: 500);
+    }
+}).AllowAnonymous();
+
+app.MapStaticAssets();
+
+app.MapRazorComponents<App>()
+    .AddInteractiveServerRenderMode();
+
+app.Run();

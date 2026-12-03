@@ -1,0 +1,277 @@
+@page "/ecommerce/producao"
+@page "/ecommerce/producao/{PedidoId:int}"
+@rendermode InteractiveServer
+@attribute [Authorize(Roles = "admin, gerente")]
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components
+@using Microsoft.EntityFrameworkCore
+@using System.Globalization
+@using TechToysDominio
+@using Repositorio
+@inject IDbContextFactory<MyDBContext> ContextFactory
+
+<PageTitle>Craft de Produção - Infinity</PageTitle>
+<div class="centralizado craft-page">
+    <div class="faixaNinja corSecundaria"><p>Craft de Produção</p></div>
+    <p class="text-muted mt-2">Selecione um pedido pago para visualizar o que precisa ser fabricado e os insumos necessários.</p>
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        <a class="btn btn-outline-secondary" href="/ecommerce">Voltar ao E-Commerce</a>
+        <button class="btn btn-outline-primary" @onclick="CarregarAsync">Atualizar pedidos</button>
+    </div>
+    @if (_carregando)
+    {
+        <div class="text-center p-5"><div class="spinner-border text-primary"></div><p>Carregando pedidos...</p></div>
+    }
+    else if (!string.IsNullOrWhiteSpace(_erro))
+    {
+        <div class="alert alert-danger">@_erro</div>
+    }
+    else
+    {
+        <section class="craft-dashboard" aria-label="Resumo da produção">
+            <div class="craft-kpi">
+                <span class="craft-kpi-icon">▣</span>
+                <div><small>Pedidos na fila</small><strong>@_pedidos.Count</strong><span>pagos ou em produção</span></div>
+            </div>
+            <div class="craft-kpi">
+                <span class="craft-kpi-icon">⚙</span>
+                <div><small>Em produção</small><strong>@_pedidos.Count(p => p.Status == StatusVendaComercial.EmProducao)</strong><span>pedido(s) iniciados</span></div>
+            </div>
+            <div class="craft-kpi">
+                <span class="craft-kpi-icon">▦</span>
+                <div><small>Unidades a fabricar</small><strong>@_pedidos.Sum(p => p.ItensVenda.Sum(i => i.Quantidade))</strong><span>somatório dos pedidos</span></div>
+            </div>
+            <div class="craft-kpi">
+                <span class="craft-kpi-icon">R$</span>
+                <div><small>Valor na fila</small><strong>@_pedidos.Sum(p => p.Total).ToString("C0", _br)</strong><span>pedidos não finalizados</span></div>
+            </div>
+        </section>
+        <div class="craft-layout">
+            <section class="craft-orders">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="mb-0">Pedidos para produção</h5><span class="badge bg-primary">@_pedidos.Count</span>
+                </div>
+                @if (_pedidos.Count == 0)
+                {
+                    <div class="craft-empty"><div style="font-size:2rem">📦</div><strong>Nenhum pedido aguardando produção</strong><small>Pedidos com pagamento aprovado aparecerão aqui.</small></div>
+                }
+                @foreach (var pedido in _pedidos)
+                {
+                    <button class="craft-order @( _selecionado?.Id == pedido.Id ? "active" : "")" @onclick="() => Selecionar(pedido)">
+                        <span class="d-flex justify-content-between"><strong>Pedido #@pedido.Id</strong><span class="badge @(pedido.Status == StatusVendaComercial.Pago ? "bg-success" : "bg-info text-dark")">@(pedido.Status == StatusVendaComercial.Pago ? "Pago" : "Em produção")</span></span>
+                        <span>@pedido.Cliente?.Nome</span>
+                        <small>@pedido.Data_Hora.ToLocalTime().ToString("dd/MM/yyyy HH:mm") · @pedido.ItensVenda.Sum(i => i.Quantidade) item(ns)</small>
+                        <strong>@pedido.Total.ToString("C2", _br)</strong>
+                    </button>
+                }
+            </section>
+            <section class="craft-detail">
+                @if (_selecionado is null)
+                {
+                    <div class="craft-empty tall"><div style="font-size:3rem">🧩</div><h5>Escolha um pedido</h5><p>O passo a passo de fabricação será exibido aqui.</p></div>
+                }
+                else
+                {
+                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+                        <div><span class="badge bg-success mb-2">Pagamento aprovado</span><h4 class="mb-1">Pedido #@_selecionado.Id</h4><small class="text-muted">@_selecionado.Cliente?.Nome</small></div>
+                        <span class="badge bg-info text-dark">Receita de fabricação</span>
+                    </div>
+                    @foreach (var item in _selecionado.ItensVenda)
+                    {
+                        var produto = item.ProdutoComercial?.ProdutoBase;
+                        <article class="craft-product">
+                            <div class="craft-product-head">
+                                <div><small class="text-muted">PRODUTO A FABRICAR</small><h5>@item.ProdutoComercial?.Nome</h5><span class="text-muted">Quantidade do pedido: <strong>@item.Quantidade</strong></span></div>
+                                <span class="craft-quantity">@item.Quantidade ×</span>
+                            </div>
+                            @if (produto is null)
+                            {
+                                <div class="alert alert-warning mb-0">Este produto comercial não possui um Produto Base vinculado. Edite o cadastro do produto para configurar sua receita.</div>
+                            }
+                            else if (produto.Composicao.Count == 0 && produto.Materia_Prima is not null)
+                            {
+                                <h6 class="mt-3">Matéria-prima necessária</h6>
+                                var necessario = NecessidadeMateriaPrima(produto, item.Quantidade, produto.Materia_Prima.Id);
+                                var saldo = SaldoMateriaPrima(produto.Materia_Prima.Id);
+                                var adicionar = Math.Max(0m, necessario - saldo);
+                                <div class="craft-component">
+                                    <div class="d-flex justify-content-between align-items-center gap-2"><strong>@produto.Materia_Prima.Nome</strong><span class="badge bg-primary">@necessario.ToString("N2", _br) g no produto</span></div>
+                                    <small class="text-muted">@produto.Peso_Impressao.ToString("N2", _br) g por unidade × @item.Quantidade unidade(s)</small>
+                                    <div class="craft-stock-grid">
+                                        <div><small>Em estoque</small><strong>@saldo.ToString("N2", _br) g</strong></div>
+                                        <div><small>Precisa adicionar</small><strong class="@(adicionar > 0 ? "craft-stock-missing" : "craft-stock-ok")">@adicionar.ToString("N2", _br) g</strong></div>
+                                    </div>
+                                    <div class="craft-stock-status @(adicionar > 0 ? "missing" : "available")">@(adicionar > 0 ? "Estoque insuficiente para este pedido" : "Estoque suficiente para este pedido")</div>
+                                </div>
+                            }
+                            else if (produto.Composicao.Count == 0)
+                            {
+                                <div class="alert alert-warning mb-0">O produto base ainda não possui peças ou matérias-primas cadastradas em sua composição.</div>
+                            }
+                            else
+                            {
+                                <h6 class="mt-3">Peças necessárias</h6>
+                                <div class="craft-components">
+                                    @foreach (var composicao in produto.Composicao)
+                                    {
+                                        <div class="craft-component">
+                                            <div class="d-flex justify-content-between gap-2"><strong>@composicao.Peca?.Nome</strong><span class="badge bg-primary">@((composicao.Quantidade * item.Quantidade)) un.</span></div>
+                                            <small class="text-muted">@(composicao.Quantidade) por produto × @item.Quantidade produto(s)</small>
+                                            @if (composicao.Peca?.MateriasPrimas?.Count > 0)
+                                            {
+                                                <div class="craft-materials"><strong>Matérias-primas</strong>
+                                                    @foreach (var mp in composicao.Peca.MateriasPrimas)
+                                                    {
+                                                        @if (mp.MateriaPrima is not null)
+                                                        {
+                                                            var necessario = NecessidadeMateriaPrima(produto, item.Quantidade, mp.MateriaPrima.Id);
+                                                            var saldo = SaldoMateriaPrima(mp.MateriaPrima.Id);
+                                                            var adicionar = Math.Max(0m, necessario - saldo);
+                                                            <div class="craft-material-row">
+                                                                <div class="craft-material-title"><strong>@mp.MateriaPrima.Nome</strong><span>@necessario.ToString("N2", _br) g no produto</span></div>
+                                                                <div class="craft-stock-grid">
+                                                                    <div><small>Em estoque</small><strong>@saldo.ToString("N2", _br) g</strong></div>
+                                                                    <div><small>Precisa adicionar</small><strong class="@(adicionar > 0 ? "craft-stock-missing" : "craft-stock-ok")">@adicionar.ToString("N2", _br) g</strong></div>
+                                                                </div>
+                                                            </div>
+                                                        }
+                                                    }
+                                                </div>
+                                            }
+                                            else if (composicao.Peca?.Materia_Prima is not null)
+                                            {
+                                                <div class="craft-materials"><strong>Matéria-prima</strong>@{
+                                                        var necessario = NecessidadeMateriaPrima(produto, item.Quantidade, composicao.Peca.Materia_Prima.Id);
+                                                        var saldo = SaldoMateriaPrima(composicao.Peca.Materia_Prima.Id);
+                                                        var adicionar = Math.Max(0m, necessario - saldo);
+                                                    }
+                                                    <div class="craft-material-row">
+                                                        <div class="craft-material-title"><strong>@composicao.Peca.Materia_Prima.Nome</strong><span>@necessario.ToString("N2", _br) g no produto</span></div>
+                                                        <div class="craft-stock-grid">
+                                                            <div><small>Em estoque</small><strong>@saldo.ToString("N2", _br) g</strong></div>
+                                                            <div><small>Precisa adicionar</small><strong class="@(adicionar > 0 ? "craft-stock-missing" : "craft-stock-ok")">@adicionar.ToString("N2", _br) g</strong></div>
+                                                        </div>
+                                                    </div></div>
+                                            }
+                                            else
+                                            {
+                                                <small class="text-warning d-block mt-2">Matéria-prima não configurada nesta peça.</small>
+                                            }
+                                        </div>
+                                    }
+                                </div>
+                            }
+                        </article>
+                    }
+                }
+            </section>
+        </div>
+    }
+</div>
+
+<style>
+.craft-page{max-width:1320px;margin:auto;padding:12px}
+.craft-dashboard{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:18px 0}
+.craft-kpi{display:flex;align-items:center;gap:13px;min-width:0;padding:17px;border:1px solid color-mix(in srgb,#2474c7 22%,var(--bs-border-color));border-radius:16px;background:linear-gradient(135deg,color-mix(in srgb,#e8f3ff 94%,var(--bs-body-bg)),var(--bs-body-bg));box-shadow:0 7px 22px #12365a0b}
+.craft-kpi-icon{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;border-radius:13px;background:#d6eaff;color:#145da0;font-weight:800;font-size:1.05rem}
+.craft-kpi>div{display:flex;flex-direction:column;min-width:0}
+.craft-kpi small{color:var(--bs-secondary-color);font-size:.78rem}
+.craft-kpi strong{color:var(--bs-emphasis-color);font-size:1.55rem;line-height:1.25;white-space:nowrap}
+.craft-kpi span:last-child{color:var(--bs-secondary-color);font-size:.75rem}
+.craft-layout{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:18px;align-items:start}
+.craft-orders,.craft-detail{background:var(--bs-body-bg);border:1px solid var(--bs-border-color);border-radius:18px;padding:18px;box-shadow:0 8px 28px #0000000b;min-width:0}
+.craft-order{display:flex;flex-direction:column;gap:6px;text-align:left;width:100%;padding:14px;margin-bottom:9px;border:1px solid var(--bs-border-color);border-radius:13px;background:var(--bs-tertiary-bg);color:inherit;transition:.18s}
+.craft-order:hover,.craft-order.active{border-color:var(--bs-primary);box-shadow:0 0 0 2px color-mix(in srgb,var(--bs-primary) 18%,transparent)}
+.craft-order small{color:var(--bs-secondary-color)}
+.craft-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:9px;padding:35px 12px;color:var(--bs-secondary-color)}
+.craft-empty.tall{min-height:330px}
+.craft-product{border:1px solid color-mix(in srgb,#2474c7 24%,var(--bs-border-color));border-radius:16px;padding:17px;margin:14px 0;background:color-mix(in srgb,#eaf4ff 46%,var(--bs-body-bg))}
+.craft-product-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.craft-product-head h5{margin:4px 0}
+.craft-quantity{font-size:1.2rem;font-weight:700;color:#155d9d;background:#d9ecff;padding:8px 12px;border-radius:12px}
+.craft-components{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.craft-component{padding:13px;border-radius:12px;border:1px solid #b8d5f2;background:linear-gradient(145deg,#e6f2ff,#d8eaff);color:#163b60;box-shadow:inset 0 1px 0 #ffffffa8}
+.craft-component strong,.craft-materials strong{color:#123c66}
+.craft-component .text-muted{color:#45647f!important}
+.craft-materials{margin-top:12px;padding:10px;border-radius:10px;border:1px solid #b8d5f2;background:#d3e7fb;color:#163b60;font-size:.9rem}
+.craft-material-row{padding:9px 0;border-bottom:1px solid #a9c9e9}
+.craft-material-row:last-child{border-bottom:0;padding-bottom:0}
+.craft-material-title{display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:7px;color:#163b60}
+.craft-material-title span{font-weight:700;white-space:nowrap}
+.craft-stock-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.craft-stock-grid>div{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:9px;background:#f4f9ff;border:1px solid #c4dbf2}
+.craft-stock-grid small{font-size:.72rem;color:#496985}
+.craft-stock-grid strong{font-size:.95rem;color:#173f64}
+.craft-stock-grid .craft-stock-missing{color:#a52a2a}
+.craft-stock-grid .craft-stock-ok{color:#146c43}
+.craft-stock-status{margin-top:8px;font-size:.76rem;font-weight:700}
+.craft-stock-status.missing{color:#9d2929}
+.craft-stock-status.available{color:#146c43}
+@@media(max-width:980px){.craft-dashboard{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@@media(max-width:760px){.craft-layout{grid-template-columns:1fr}.craft-orders,.craft-detail{padding:13px}.craft-components{grid-template-columns:1fr}.craft-dashboard{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.craft-kpi{padding:12px;gap:9px}.craft-kpi-icon{width:36px;height:36px;flex-basis:36px}.craft-kpi strong{font-size:1.25rem}.craft-material-title{align-items:flex-start;flex-direction:column;gap:2px}}
+@@media(max-width:420px){.craft-dashboard{grid-template-columns:1fr}.craft-stock-grid{grid-template-columns:1fr 1fr}}
+</style>
+
+@code {
+    [Parameter] public int? PedidoId { get; set; }
+    private readonly CultureInfo _br = CultureInfo.GetCultureInfo("pt-BR");
+    private List<VendaComercial> _pedidos = new();
+    private Dictionary<int, decimal> _estoqueMateriasPrimas = new();
+    private VendaComercial? _selecionado;
+    private bool _carregando = true;
+    private string? _erro;
+
+    protected override async Task OnInitializedAsync() => await CarregarAsync();
+
+    private async Task CarregarAsync()
+    {
+        _carregando = true; _erro = null;
+        try
+        {
+            await using var db = await ContextFactory.CreateDbContextAsync();
+            _estoqueMateriasPrimas = await db.Estoque.AsNoTracking()
+                .Where(e => e.TipoItem == nameof(MateriaPrima))
+                .ToDictionaryAsync(e => e.ItemId, e => e.Quantidade);
+            _pedidos = await db.VendaComercial.AsNoTracking()
+                .Where(v => v.Status == StatusVendaComercial.Pago || v.Status == StatusVendaComercial.EmProducao)
+                .Include(v => v.Cliente)
+                .Include(v => v.ItensVenda).ThenInclude(i => i.ProdutoComercial).ThenInclude(p => p!.ProdutoBase)
+                    .ThenInclude(p => p!.Composicao).ThenInclude(c => c.Peca).ThenInclude(p => p!.MateriasPrimas).ThenInclude(m => m.MateriaPrima)
+                .Include(v => v.ItensVenda).ThenInclude(i => i.ProdutoComercial).ThenInclude(p => p!.ProdutoBase)
+                    .ThenInclude(p => p!.Composicao).ThenInclude(c => c.Peca).ThenInclude(p => p!.Materia_Prima)
+                .OrderBy(v => v.Data_Hora).ToListAsync();
+            if (PedidoId.HasValue) _selecionado = _pedidos.FirstOrDefault(p => p.Id == PedidoId.Value);
+            else if (_selecionado is not null) _selecionado = _pedidos.FirstOrDefault(p => p.Id == _selecionado.Id);
+        }
+        catch (Exception ex) { _erro = "Não foi possível carregar os pedidos: " + ex.Message; }
+        finally { _carregando = false; }
+    }
+
+    private decimal SaldoMateriaPrima(int materiaPrimaId) => _estoqueMateriasPrimas.GetValueOrDefault(materiaPrimaId);
+
+    private static decimal NecessidadeMateriaPrima(Produto produto, int quantidadeProduto, int materiaPrimaId)
+    {
+        if (produto.Composicao.Count > 0)
+        {
+            var total = produto.Composicao.Sum(composicao =>
+            {
+                var peca = composicao.Peca;
+                if (peca is null) return 0d;
+                if (peca.MateriasPrimas.Count > 0)
+                    return peca.MateriasPrimas
+                        .Where(mp => mp.MateriaPrimaId == materiaPrimaId)
+                        .Sum(mp => mp.Peso * composicao.Quantidade * quantidadeProduto);
+                return peca.Materia_Prima?.Id == materiaPrimaId
+                    ? peca.Peso_Impressao * composicao.Quantidade * quantidadeProduto
+                    : 0d;
+            });
+            return (decimal)total;
+        }
+
+        return produto.Materia_Prima?.Id == materiaPrimaId
+            ? (decimal)(produto.Peso_Impressao * quantidadeProduto)
+            : 0m;
+    }
+
+    private void Selecionar(VendaComercial pedido) => _selecionado = pedido;
+}
