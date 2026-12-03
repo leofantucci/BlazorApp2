@@ -252,7 +252,6 @@ public sealed class LojaService(
             !string.IsNullOrWhiteSpace(pagamento.TransacaoExternaId))
         {
             // Nunca confia apenas na validade local do QR: consulta o estado real no provedor.
-<<<<<<< HEAD
             var remoto = await asaasService.ObterCobrancaSeExistirAsync(pagamento.TransacaoExternaId, cancellationToken);
             if (remoto is null)
             {
@@ -341,45 +340,12 @@ public sealed class LojaService(
                         throw new InvalidOperationException($"O Asaas retornou o status {remoto.Status ?? "desconhecido"}. Nenhuma nova cobrança foi criada.");
 
                     pagamento.Status = StatusPagamento.Cancelado;
-=======
-            var remoto = await asaasService.ObterCobrancaAsync(pagamento.TransacaoExternaId, cancellationToken);
-            if (!string.Equals(remoto.ExternalReference, $"venda-{venda.Id}", StringComparison.Ordinal) ||
-                remoto.Value != pagamento.Valor)
-                throw new InvalidOperationException("A cobrança consultada não corresponde ao valor e ao pedido registrados.");
-
-            pagamento.StatusProvedor = remoto.Status;
-            if (remoto.Status is "CONFIRMED" or "RECEIVED")
-            {
-                ConfirmarPagamentoLocal(venda, pagamento);
-                await db.SaveChangesAsync(cancellationToken);
-                await transaction.CommitAsync(cancellationToken);
-                return;
-            }
-
-            if (remoto.Status is "PENDING" or "AWAITING_RISK_ANALYSIS")
-            {
-                if (pagamento.Status != StatusPagamento.Pendente)
-                    throw new InvalidOperationException("O status local e o status do Asaas divergem. A cobrança não será substituída automaticamente.");
-
-                if (pagamento.PixExpiracaoUtc.HasValue && pagamento.PixExpiracaoUtc.Value <= DateTime.UtcNow)
-                {
-                    // QR expirado não é reutilizado: cancela a cobrança antiga e confirma o cancelamento no provedor.
-                    await asaasService.CancelarCobrancaAsync(pagamento.TransacaoExternaId!, cancellationToken);
-                    var aposCancelamento = await asaasService.ObterCobrancaAsync(pagamento.TransacaoExternaId!, cancellationToken);
-                    if (aposCancelamento.Status != "DELETED")
-                        throw new InvalidOperationException("O Asaas ainda não confirmou o cancelamento da cobrança expirada. Tente consultar novamente.");
-                    pagamento.Status = StatusPagamento.Cancelado;
-                    pagamento.StatusProvedor = aposCancelamento.Status;
->>>>>>> origin/main
                     pagamento.PixQrCodeBase64 = null;
                     pagamento.PixCopiaECola = null;
                     pagamento.PixExpiracaoUtc = null;
                     await db.SaveChangesAsync(cancellationToken);
-<<<<<<< HEAD
 
                     // Preserva o registro anterior e cria uma nova tentativa vinculada à mesma venda.
-=======
->>>>>>> origin/main
                     pagamento = new Pagamento
                     {
                         VendaComercialId = venda.Id,
@@ -392,46 +358,7 @@ public sealed class LojaService(
                     };
                     db.Pagamento.Add(pagamento);
                     await db.SaveChangesAsync(cancellationToken);
-<<<<<<< HEAD
                 }
-=======
-                    expiracaoTratada = true;
-                }
-                else
-                {
-                    if (string.IsNullOrWhiteSpace(pagamento.PixQrCodeBase64) || string.IsNullOrWhiteSpace(pagamento.PixCopiaECola))
-                        await ObterEPersistirQrCodeAsync(pagamento, cancellationToken);
-                    await db.SaveChangesAsync(cancellationToken);
-                    await transaction.CommitAsync(cancellationToken);
-                    return;
-                }
-            }
-
-            if (!expiracaoTratada)
-            {
-                if (remoto.Status is not ("OVERDUE" or "DELETED"))
-                    throw new InvalidOperationException($"O Asaas retornou o status {remoto.Status ?? "desconhecido"}. Nenhuma nova cobrança foi criada.");
-
-                pagamento.Status = StatusPagamento.Cancelado;
-                pagamento.PixQrCodeBase64 = null;
-                pagamento.PixCopiaECola = null;
-                pagamento.PixExpiracaoUtc = null;
-                await db.SaveChangesAsync(cancellationToken);
-
-                // Preserva o registro anterior e cria uma nova tentativa vinculada à mesma venda.
-                pagamento = new Pagamento
-                {
-                    VendaComercialId = venda.Id,
-                    ClienteId = venda.ClienteId,
-                    Valor = venda.Total,
-                    Status = StatusPagamento.Pendente,
-                    Metodo = "PIX",
-                    Provedor = "Asaas",
-                    StatusProvedor = "PENDING"
-                };
-                db.Pagamento.Add(pagamento);
-                await db.SaveChangesAsync(cancellationToken);
->>>>>>> origin/main
             }
         }
         else if (pagamento.Status != StatusPagamento.Pendente)
@@ -440,7 +367,6 @@ public sealed class LojaService(
             throw new InvalidOperationException("A última tentativa de pagamento não está pendente. Atualize o pedido para consultar sua situação.");
         }
 
-<<<<<<< HEAD
         if (!string.IsNullOrWhiteSpace(venda.Cliente.AsaasCustomerId) &&
             !await asaasService.ClienteExisteAsync(venda.Cliente.AsaasCustomerId, venda.Cliente.Documento, cancellationToken))
         {
@@ -450,8 +376,6 @@ public sealed class LojaService(
             await db.SaveChangesAsync(cancellationToken);
         }
 
-=======
->>>>>>> origin/main
         if (string.IsNullOrWhiteSpace(venda.Cliente.AsaasCustomerId))
         {
             var customerId = await asaasService.CriarClienteAsync(venda.Cliente, cancellationToken);
