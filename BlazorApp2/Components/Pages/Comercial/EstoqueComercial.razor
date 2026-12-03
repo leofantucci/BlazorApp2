@@ -1,0 +1,74 @@
+@page "/estoque-comercial"
+@rendermode InteractiveServer
+@attribute [Authorize(Roles = "admin, gerente")]
+@using Microsoft.EntityFrameworkCore
+@using Repositorio
+@using TechToysDominio
+@inject IDbContextFactory<MyDBContext> ContextFactory
+
+<PageTitle>Estoque comercial - Gestão Infinity</PageTitle>
+<div class="centralizado">
+    <div class="faixaNinja corSecundaria"><p>Estoque comercial</p></div>
+    <p class="text-muted mt-2">Controle entradas, saídas e saldo dos produtos vendidos pela Placas Infinity. Todas as movimentações ficam registradas no histórico.</p>
+    @if (!string.IsNullOrWhiteSpace(_mensagem)) { <div class="alert @(_sucesso ? "alert-success" : "alert-danger")" role="alert">@_mensagem</div> }
+    <div class="blueprint blueprint-2 mt-3">
+        <h5>Registrar movimentação</h5>
+        <div class="row g-3 align-items-end">
+            <div class="col-12 col-md-5"><label class="form-label" for="produto">Produto comercial</label>
+                <select id="produto" class="form-select" @bind="_produtoId"><option value="0">Selecione um produto</option>
+                    @foreach (var p in _produtos) { <option value="@p.Id">@p.Nome (saldo: @Saldo(p.Id))</option> }
+                </select>
+            </div>
+            <div class="col-6 col-md-2"><label class="form-label" for="operacao">Operação</label><select id="operacao" class="form-select" @bind="_operacao"><option value="Entrada">Entrada</option><option value="Saída">Saída</option></select></div>
+            <div class="col-6 col-md-2"><label class="form-label" for="quantidade">Quantidade</label><input id="quantidade" class="form-control" type="number" min="1" step="1" @bind="_quantidade" /></div>
+            <div class="col-12 col-md-3"><button class="btn btn-primary w-100" @onclick="Registrar" disabled="@_salvando">@(_salvando ? "Salvando..." : "Registrar movimentação")</button></div>
+        </div>
+        <div class="form-text">Saídas acima do saldo disponível são bloqueadas. Use entradas para registrar produção ou reposição.</div>
+    </div>
+    <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mt-4"><h5 class="mb-0">Posição do estoque</h5><input class="form-control" style="max-width:320px" type="search" placeholder="Buscar produto..." @bind="_busca" @bind:event="oninput" /></div>
+    @if (_produtos.Count == 0) { <div class="alert alert-info mt-3">Nenhum produto comercial cadastrado. Cadastre primeiro em Produtos da Loja.</div> }
+    else { <div class="table-responsive mt-2"><table class="table table-striped table-bordered align-middle"><thead class="table-dark"><tr><th>Produto</th><th>Saldo disponível</th><th>Exibição na loja</th></tr></thead><tbody>
+        @foreach (var p in _produtos.Where(x => string.IsNullOrWhiteSpace(_busca) || x.Nome.Contains(_busca, StringComparison.OrdinalIgnoreCase))) { <tr @key="p.Id"><td><strong>@p.Nome</strong><div class="small text-muted">Código #@p.Id</div></td><td><strong>@Saldo(p.Id) un.</strong></td><td><span class="badge @(p.Disponivel ? "bg-success" : "bg-secondary")">@(p.Disponivel ? "Publicado" : "Oculto")</span></td></tr> }
+    </tbody></table></div> }
+    <h5 class="mt-4">Histórico de movimentações</h5>
+    @if (_movimentacoes.Count == 0) { <p class="text-muted">Nenhuma movimentação registrada ainda.</p> }
+    else { <div class="table-responsive"><table class="table table-sm table-striped table-bordered align-middle"><thead class="table-dark"><tr><th>Data</th><th>Produto</th><th>Operação</th><th>Quantidade</th><th>Origem</th></tr></thead><tbody>
+        @foreach (var m in _movimentacoes) { <tr><td>@m.DataHora.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td><td>@m.NomeItem</td><td><span class="badge @(m.Operacao == "Entrada" ? "bg-success" : "bg-warning text-dark")">@m.Operacao</span></td><td>@m.Quantidade.ToString("0.##") @m.Unidade</td><td>@m.Origem</td></tr> }
+    </tbody></table></div> }
+    <div class="area-botoes mt-3"><a class="btn btn-outline-secondary" href="/produtos-comerciais/visualizar">Voltar aos produtos comerciais</a></div>
+</div>
+@code {
+    private List<ProdutoComercial> _produtos = new();
+    private List<MovimentacaoEstoque> _movimentacoes = new();
+    private Dictionary<int, decimal> _saldos = new();
+    private int _produtoId, _quantidade = 1;
+    private string _operacao = "Entrada", _busca = "", _mensagem = "";
+    private bool _sucesso, _salvando;
+    private decimal Saldo(int id) => _saldos.TryGetValue(id, out var saldo) ? saldo : 0m;
+    protected override async Task OnInitializedAsync() => await Carregar();
+    private async Task Carregar() {
+        await using var db = await ContextFactory.CreateDbContextAsync();
+        _produtos = await db.ProdutoComercial.AsNoTracking().OrderBy(p => p.Nome).ToListAsync();
+        foreach (var produto in _produtos) await db.Database.ExecuteSqlInterpolatedAsync($"""INSERT INTO "Estoque" ("TipoItem", "ItemId", "Quantidade", "Unidade_Medida") VALUES ({nameof(ProdutoComercial)}, {produto.Id}, 0, {"un."}) ON CONFLICT ("TipoItem", "ItemId") DO NOTHING;""");
+        _saldos = await db.Estoque.AsNoTracking().Where(e => e.TipoItem == nameof(ProdutoComercial)).ToDictionaryAsync(e => e.ItemId, e => e.Quantidade);
+        _movimentacoes = await db.MovimentacoesEstoque.AsNoTracking().Where(m => m.TipoItem == nameof(ProdutoComercial)).OrderByDescending(m => m.DataHora).Take(100).ToListAsync();
+    }
+    private async Task Registrar() {
+        _mensagem = ""; _sucesso = false;
+        if (_produtoId <= 0 || _quantidade <= 0) { _mensagem = "Selecione um produto e informe uma quantidade maior que zero."; return; }
+        _salvando = true;
+        try {
+            await using var db = await ContextFactory.CreateDbContextAsync();
+            await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+            var produto = await db.ProdutoComercial.FirstOrDefaultAsync(p => p.Id == _produtoId) ?? throw new InvalidOperationException("Produto comercial não encontrado.");
+            await db.Database.ExecuteSqlInterpolatedAsync($"""INSERT INTO "Estoque" ("TipoItem", "ItemId", "Quantidade", "Unidade_Medida") VALUES ({nameof(ProdutoComercial)}, {_produtoId}, 0, {"un."}) ON CONFLICT ("TipoItem", "ItemId") DO NOTHING;""");
+            var estoque = await db.Estoque.SingleAsync(e => e.TipoItem == nameof(ProdutoComercial) && e.ItemId == _produtoId);
+            string mensagem;
+            var ok = _operacao == "Entrada" ? estoque.Estoque_Adicionar(_quantidade, out mensagem) : estoque.Estoque_Remover(_quantidade, out mensagem);
+            if (!ok) throw new InvalidOperationException(mensagem);
+            db.MovimentacoesEstoque.Add(new MovimentacaoEstoque { TipoItem = nameof(ProdutoComercial), ItemId = produto.Id, NomeItem = produto.Nome, Operacao = _operacao, Quantidade = _quantidade, Unidade = "un.", Origem = "Ajuste manual - estoque comercial", DataHora = DateTime.UtcNow, Usuario = "Gestão Infinity" });
+            await db.SaveChangesAsync(); await tx.CommitAsync(); _mensagem = mensagem; _sucesso = true; _quantidade = 1; await Carregar();
+        } catch (Exception ex) { _mensagem = ex is InvalidOperationException ? ex.Message : "Não foi possível registrar a movimentação. Tente novamente."; }
+        finally { _salvando = false; }
+    }
+}
