@@ -1,0 +1,241 @@
+@page "/pecas/editar/{Id:int}"
+@rendermode InteractiveServer
+@attribute [Authorize(Roles = "admin, gerente")]
+
+@using Microsoft.AspNetCore.Authorization
+@using TechToysDominio
+@using Repositorio
+@inject RepositorioTechToys RepositorioTechToys
+@inject NavigationManager NavigationManager
+@inject IJSRuntime JS
+
+<PageTitle>Peças - Editar</PageTitle>
+
+<div class="centralizado pagina-formulario">
+    <div class="faixaNinja corSecundaria"><p>Peças - Editar</p></div>
+
+    @if (!string.IsNullOrWhiteSpace(mensagem))
+    {
+        <div class="alert @(salvo ? "alert-success" : "alert-danger") mt-3" role="alert">@mensagem</div>
+    }
+
+    @if (carregando)
+    {
+        <p class="texto-padrao-1 mt-3">Carregando peça...</p>
+    }
+    else if (peca is null)
+    {
+        <p class="texto-padrao-1 mt-3">Peça não encontrada.</p>
+        <button type="button" class="btn btn-secondary btn-voltar-crud" @onclick="Voltar">Voltar</button>
+    }
+    else
+    {
+        <div class="blueprint blueprint-2 formulario-card">
+            <div class="formulario-intro">
+                <h2>Editar: @peca.Nome</h2>
+                <p>Altere os dados da peça. O estoque existente será preservado.</p>
+            </div>
+
+            <div class="formulario-secao">
+                <h3>Identificação</h3>
+                <div class="form-grid">
+                    <div class="form-field form-field-full">
+                        <label for="nome-peca">Nome da peça</label>
+                        <input id="nome-peca" class="entrada form-control" maxlength="120"
+                               @bind="peca.Nome" />
+                    </div>
+                    <div class="form-field">
+                        <label for="peso-total">Peso total da impressão (g)</label>
+                        <input id="peso-total" class="entrada form-control" type="number" min="0.001"
+                               max="100000" step="0.001" @bind="peca.Peso_Impressao" />
+                    </div>
+                    <div class="form-field">
+                        <label for="tempo-impressao">Tempo de impressão (min)</label>
+                        <input id="tempo-impressao" class="entrada form-control" type="number" min="0.001"
+                               max="1000000" step="0.1" @bind="peca.Tempo_Impressao" />
+                    </div>
+                </div>
+            </div>
+
+            <div class="formulario-secao">
+                <div class="form-section-heading">
+                    <div>
+                        <h3>Filamentos e cores</h3>
+                        <p>Informe o peso utilizado de cada matéria-prima.</p>
+                    </div>
+                    <span class="form-count">@materiasSelecionadas.Count material(is)</span>
+                </div>
+
+                @foreach (var linha in materiasSelecionadas)
+                {
+                    <div class="materia-linha" @key="linha">
+                        <div class="form-field materia-select">
+                            <label>Matéria-prima / cor</label>
+                            <select class="entrada form-control" @bind="linha.MateriaPrimaId">
+                                <option value="0">Selecione uma matéria-prima...</option>
+                                @foreach (var m in materias)
+                                {
+                                    <option value="@m.Id">@m.Nome</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="form-field materia-peso">
+                            <label>Peso utilizado (g)</label>
+                            <input class="entrada form-control" type="number" min="0.001" max="100000"
+                                   step="0.001" @bind="linha.Peso" />
+                        </div>
+                        <button type="button" class="btn btn-outline-danger btn-remover-materia"
+                                disabled="@(materiasSelecionadas.Count <= 1)"
+                                @onclick="() => RemoverMateria(linha)">Remover</button>
+                    </div>
+                }
+
+                <div class="materia-acoes">
+                    <button type="button" class="btn btn-outline-info"
+                            disabled="@(materiasSelecionadas.Count >= 50)"
+                            @onclick="AdicionarMateria">+ Adicionar matéria-prima / cor</button>
+                    <div class="peso-resumo">
+                        <span>Total distribuído</span>
+                        <strong>@materiasSelecionadas.Sum(x => x.Peso).ToString("N3") g</strong>
+                        <span>de @peca.Peso_Impressao.ToString("N3") g</span>
+                    </div>
+                </div>
+                <small class="form-help">A soma dos pesos deve corresponder ao peso total da impressão. Salvar a edição não realiza consumo de estoque.</small>
+            </div>
+
+            <div class="formulario-secao">
+                <h3>Dimensões e equipamento</h3>
+                <div class="form-grid">
+                    <div class="form-field">
+                        <label for="largura-peca">Largura (mm)</label>
+                        <input id="largura-peca" class="entrada form-control" type="number" min="0.001"
+                               max="100000" step="0.1" @bind="peca.largura" />
+                    </div>
+                    <div class="form-field">
+                        <label for="comprimento-peca">Comprimento (mm)</label>
+                        <input id="comprimento-peca" class="entrada form-control" type="number" min="0.001"
+                               max="100000" step="0.1" @bind="peca.comprimento" />
+                    </div>
+                    <div class="form-field">
+                        <label for="altura-peca">Altura (mm)</label>
+                        <input id="altura-peca" class="entrada form-control" type="number" min="0.001"
+                               max="100000" step="0.1" @bind="peca.altura" />
+                    </div>
+                    <div class="form-field">
+                        <label for="impressora-peca">Impressora</label>
+                        <select id="impressora-peca" class="entrada form-control" @bind="idImpressora">
+                            <option value="0">Selecione uma impressora...</option>
+                            @foreach (var i in impressoras)
+                            {
+                                <option value="@i.Id">@i.Nome - @i.Modelo</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="form-field form-field-full">
+                        <div class="form-check">
+                            <input id="peca-ativa" class="form-check-input" type="checkbox" @bind="peca.Ativo" />
+                            <label class="form-check-label" for="peca-ativa">Peça ativa</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="formulario-footer">
+            <button type="button" class="btn btn-personalizado corSecundaria"
+                    disabled="@salvando" @onclick="Salvar">
+                @(salvando ? "Salvando..." : "Salvar alterações")
+            </button>
+            <button type="button" class="btn btn-secondary btn-voltar-crud" @onclick="Voltar">Cancelar</button>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private Peca? peca;
+    private List<MateriaPrima> materias = new();
+    private List<Impressora> impressoras = new();
+    private List<MateriaPrimaPesoInput> materiasSelecionadas = new();
+    private int idImpressora;
+    private bool carregando = true;
+    private bool salvando;
+    private bool salvo;
+    private string mensagem = string.Empty;
+
+    protected override void OnParametersSet() => CarregarDados();
+
+    private void CarregarDados()
+    {
+        carregando = true;
+        mensagem = string.Empty;
+        try
+        {
+            materias = RepositorioTechToys.ListarTodos<MateriaPrima>() ?? new();
+            impressoras = RepositorioTechToys.ListarTodos<Impressora>() ?? new();
+            peca = RepositorioTechToys.ListarTodos<Peca>()?.FirstOrDefault(x => x.Id == Id);
+
+            if (peca is null) return;
+
+            idImpressora = peca.Impressora?.Id ?? 0;
+            materiasSelecionadas = peca.MateriasPrimas.Count > 0
+                ? peca.MateriasPrimas.Select(x => new MateriaPrimaPesoInput
+                    { MateriaPrimaId = x.MateriaPrimaId, Peso = x.Peso }).ToList()
+                : peca.Materia_Prima is not null
+                    ? new() { new MateriaPrimaPesoInput { MateriaPrimaId = peca.Materia_Prima.Id, Peso = peca.Peso_Impressao } }
+                    : new() { new MateriaPrimaPesoInput() };
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Erro ao carregar peça {Id}: {ex}");
+            mensagem = "Não foi possível carregar os dados da peça.";
+        }
+        finally
+        {
+            carregando = false;
+        }
+    }
+
+    private void AdicionarMateria()
+    {
+        if (materiasSelecionadas.Count < 50)
+            materiasSelecionadas.Add(new MateriaPrimaPesoInput());
+    }
+
+    private void RemoverMateria(MateriaPrimaPesoInput linha)
+    {
+        if (materiasSelecionadas.Count > 1)
+            materiasSelecionadas.Remove(linha);
+    }
+
+    private void Salvar()
+    {
+        if (peca is null || salvando) return;
+
+        mensagem = string.Empty;
+        salvo = false;
+        salvando = true;
+        try
+        {
+            RepositorioTechToys.AtualizarPeca(peca, materiasSelecionadas, idImpressora);
+            salvo = true;
+            mensagem = "Peça atualizada com sucesso.";
+            NavigationManager.NavigateTo("/pecas/editar");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Erro ao atualizar peça {Id}: {ex}");
+            mensagem = ex is ArgumentException or InvalidOperationException
+                ? ex.Message
+                : "Não foi possível atualizar a peça. Verifique os dados e tente novamente.";
+        }
+        finally
+        {
+            salvando = false;
+        }
+    }
+
+    private async Task Voltar() =>
+        await JS.InvokeVoidAsync("appNavigation.backOrFallback", "/pecas/editar");
+}

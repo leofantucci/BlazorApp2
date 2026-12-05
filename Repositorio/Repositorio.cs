@@ -719,6 +719,76 @@ namespace Repositorio
             return peca;
         }
 
+        // Atualiza os dados da peça e sua composição de matérias-primas em uma única transação.
+        // A edição cadastral não movimenta estoque: saldo e histórico permanecem intactos.
+        public void AtualizarPeca(Peca dados, List<MateriaPrimaPesoInput> materias, int idImpressora)
+        {
+            ExigirPapel("admin", "gerente");
+            if (dados == null) throw new ArgumentNullException(nameof(dados));
+            if (string.IsNullOrWhiteSpace(dados.Nome) || dados.Nome.Trim().Length > 120)
+                throw new ArgumentException("Informe o nome da peça (até 120 caracteres).");
+            if (!double.IsFinite(dados.Peso_Impressao) || dados.Peso_Impressao <= 0 || dados.Peso_Impressao > 100000)
+                throw new ArgumentException("Informe um peso total de impressão válido.");
+            if (!double.IsFinite(dados.Tempo_Impressao) || dados.Tempo_Impressao <= 0 || dados.Tempo_Impressao > 1000000)
+                throw new ArgumentException("Informe um tempo de impressão válido.");
+            if (!double.IsFinite(dados.largura) || dados.largura <= 0 || dados.largura > 100000 ||
+                !double.IsFinite(dados.comprimento) || dados.comprimento <= 0 || dados.comprimento > 100000 ||
+                !double.IsFinite(dados.altura) || dados.altura <= 0 || dados.altura > 100000)
+                throw new ArgumentException("Informe dimensões válidas para a peça.");
+            if (materias == null || materias.Count == 0 || materias.Count > 50 ||
+                materias.Any(x => x.MateriaPrimaId <= 0 || !double.IsFinite(x.Peso) || x.Peso <= 0 || x.Peso > 100000))
+                throw new ArgumentException("Selecione matérias-primas válidas e informe o peso utilizado em cada linha.");
+            if (materias.Select(x => x.MateriaPrimaId).Distinct().Count() != materias.Count)
+                throw new ArgumentException("Não selecione a mesma matéria-prima mais de uma vez.");
+            if (Math.Abs(materias.Sum(x => x.Peso) - dados.Peso_Impressao) > 0.001)
+                throw new ArgumentException($"A soma dos pesos das matérias-primas ({materias.Sum(x => x.Peso):N3} g) deve ser igual ao peso total ({dados.Peso_Impressao:N3} g).");
+
+            using var db = _contextFactory.CreateDbContext();
+            using var transacao = db.Database.BeginTransaction(System.Data.IsolationLevel.Serializable);
+
+            var peca = db.Peca
+                .Include(x => x.MateriasPrimas)
+                .FirstOrDefault(x => x.Id == dados.Id)
+                ?? throw new InvalidOperationException("Peça não encontrada.");
+
+            var impressora = db.Impressora.Find(idImpressora)
+                ?? throw new ArgumentException("Selecione uma impressora válida.");
+
+            var ids = materias.Select(x => x.MateriaPrimaId).ToList();
+            var materiasDb = db.MateriaPrima.Where(x => ids.Contains(x.Id)).ToDictionary(x => x.Id);
+            if (materiasDb.Count != ids.Count)
+                throw new ArgumentException("Uma ou mais matérias-primas selecionadas não foram encontradas.");
+
+            peca.Nome = dados.Nome.Trim();
+            peca.Peso_Impressao = dados.Peso_Impressao;
+            peca.Tempo_Impressao = dados.Tempo_Impressao;
+            peca.largura = dados.largura;
+            peca.comprimento = dados.comprimento;
+            peca.altura = dados.altura;
+            peca.Impressora = impressora;
+            peca.Ativo = dados.Ativo;
+            peca.Unidade_Medida = "UN";
+
+            db.PecaMateriaPrima.RemoveRange(peca.MateriasPrimas);
+            peca.MateriasPrimas.Clear();
+            foreach (var linha in materias)
+            {
+                peca.MateriasPrimas.Add(new PecaMateriaPrima
+                {
+                    PecaId = peca.Id,
+                    MateriaPrimaId = linha.MateriaPrimaId,
+                    MateriaPrima = materiasDb[linha.MateriaPrimaId],
+                    Peso = linha.Peso
+                });
+            }
+
+            // Campo legado mantido apontando para a primeira matéria-prima da composição.
+            peca.Materia_Prima = materiasDb[materias[0].MateriaPrimaId];
+
+            db.SaveChanges();
+            transacao.Commit();
+        }
+
         // Sobrecarga de compatibilidade com cadastros antigos de uma única matéria-prima.
         public Peca CadastrarPeca(string nome, MateriaPrima mat, Impressora imp, double pesoImp, double tempoImp, double largura, double comp, double altura, int estoqueInicial = 0)
             => CadastrarPeca(nome, new List<MateriaPrimaPesoInput> { new() { MateriaPrimaId = mat.Id, Peso = pesoImp } }, imp, pesoImp, tempoImp, largura, comp, altura, estoqueInicial);
