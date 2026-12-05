@@ -6,9 +6,11 @@ COPY . .
 
 RUN dotnet restore BlazorApp2/BlazorApp2.csproj
 
-RUN dotnet publish BlazorApp2/BlazorApp2.csproj \
+RUN --mount=type=secret,id=sixlabors_lic \
+    dotnet publish BlazorApp2/BlazorApp2.csproj \
     -c Release \
     -o /app/publish \
+    -p:SixLaborsLicenseFile=/run/secrets/sixlabors_lic \
     --no-restore
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
