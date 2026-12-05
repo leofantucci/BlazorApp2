@@ -164,7 +164,6 @@ app.Use(async (context, next) =>
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseAntiforgery();
-app.MapGet("/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous();
 
 static string ObterDestinoLocal(string? destino) =>
     !string.IsNullOrWhiteSpace(destino) && destino.StartsWith("/", StringComparison.Ordinal) &&

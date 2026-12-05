@@ -24,4 +24,8 @@ app.MapStaticAssets();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 
+app.MapGet("/health", () =>
+    Results.Ok(new { status = "ok" }))
+    .AllowAnonymous();
+
 app.Run();
