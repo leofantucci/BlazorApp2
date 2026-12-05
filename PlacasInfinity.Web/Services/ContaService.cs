@@ -23,6 +23,7 @@ public sealed class ContaService(
     public async Task<bool> RegistrarAsync(string nome, string email, string senha, string telefone, bool aceitouTermos,
         CancellationToken ct = default)
     {
+        nome ??= string.Empty; email ??= string.Empty; senha ??= string.Empty; telefone ??= string.Empty;
         email = email.Trim().ToLowerInvariant();
         if (!aceitouTermos) return false;
         if (string.IsNullOrWhiteSpace(nome) || nome.Trim().Length > 100 ||
@@ -62,7 +63,11 @@ public sealed class ContaService(
 
     public async Task<UsuarioComercial?> AutenticarAsync(string email, string senha, CancellationToken ct = default)
     {
+        email ??= string.Empty; senha ??= string.Empty;
         email = email.Trim().ToLowerInvariant();
+        if (email.Length == 0 || senha.Length == 0 ||
+            !new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(email) || email.Length > 150)
+            return null;
         await using var db = await factory.CreateDbContextAsync(ct);
         var usuario = await db.Set<UsuarioComercial>().Include(x => x.Cliente)
             .FirstOrDefaultAsync(x => x.Login.ToLower() == email, ct);

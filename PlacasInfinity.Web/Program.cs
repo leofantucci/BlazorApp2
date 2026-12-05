@@ -57,6 +57,15 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.ExpireTimeSpan = TimeSpan.FromDays(14);
         options.SlidingExpiration = true;
     });
+builder.Services.AddAntiforgery(options =>
+{
+    options.Cookie.Name = "PlacasInfinity.Antiforgery";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SameSite = SameSiteMode.Strict;
+    options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
+        ? CookieSecurePolicy.SameAsRequest
+        : CookieSecurePolicy.Always;
+});
 builder.Services.AddAuthorization();
 builder.Services.AddRateLimiter(options =>
 {
@@ -143,6 +152,11 @@ app.Use(async (context, next) =>
     context.Response.Headers["X-Frame-Options"] = "DENY";
     context.Response.Headers["Referrer-Policy"] = "no-referrer";
     context.Response.Headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
+    if (!app.Environment.IsDevelopment())
+        context.Response.Headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains";
+    // Explicit no-fallback directives requested by the ZAP scan.
+    context.Response.Headers["Content-Security-Policy"] =
+        "default-src 'self'; form-action 'self'; frame-ancestors 'none'";
     if (context.Request.Path.StartsWithSegments("/pedido"))
         context.Response.Headers["Cache-Control"] = "no-store";
     await next();
@@ -158,8 +172,14 @@ static string ObterDestinoLocal(string? destino) =>
 
 app.MapPost("/conta/cadastrar", async (HttpContext http, ContaService conta, IAntiforgery antiforgery) =>
 {
-    await antiforgery.ValidateRequestAsync(http);
-    var form = await http.Request.ReadFormAsync();
+    if (!http.Request.HasFormContentType)
+        return Results.BadRequest("Requisição de cadastro inválida.");
+    IFormCollection form;
+    try { await antiforgery.ValidateRequestAsync(http); form = await http.Request.ReadFormAsync(); }
+    catch (Exception ex) when (ex is InvalidOperationException or BadHttpRequestException or AntiforgeryValidationException)
+    { return Results.BadRequest("Formulário inválido ou incompleto. Atualize a página e tente novamente."); }
+    if (form is null || form.Count == 0)
+        return Results.BadRequest("Formulário de cadastro vazio.");
     var nome = form["Nome"].ToString();
     var email = form["Email"].ToString();
     var senha = form["Senha"].ToString();
@@ -182,8 +202,14 @@ app.MapPost("/conta/cadastrar", async (HttpContext http, ContaService conta, IAn
 
 app.MapPost("/conta/entrar", async (HttpContext http, ContaService conta, IAntiforgery antiforgery) =>
 {
-    await antiforgery.ValidateRequestAsync(http);
-    var form = await http.Request.ReadFormAsync();
+    if (!http.Request.HasFormContentType)
+        return Results.BadRequest("Requisição de login inválida.");
+    IFormCollection form;
+    try { await antiforgery.ValidateRequestAsync(http); form = await http.Request.ReadFormAsync(); }
+    catch (Exception ex) when (ex is InvalidOperationException or BadHttpRequestException or AntiforgeryValidationException)
+    { return Results.BadRequest("Formulário inválido ou incompleto. Atualize a página e tente novamente."); }
+    if (form is null || form.Count == 0 || string.IsNullOrWhiteSpace(form["Email"]) || string.IsNullOrWhiteSpace(form["Senha"]))
+        return Results.BadRequest("Informe e-mail e senha.");
     var destino = ObterDestinoLocal(form["ReturnUrl"].ToString());
     var usuario = await conta.AutenticarAsync(form["Email"].ToString(), form["Senha"].ToString());
     if (usuario is null) return Results.Redirect("/conta?erro=credenciais" + (destino == "/minha-conta" ? "" : "&returnUrl=" + Uri.EscapeDataString(destino)));
