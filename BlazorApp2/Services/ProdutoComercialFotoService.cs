@@ -1,13 +1,13 @@
+using System.Buffers.Binary;
 using Microsoft.EntityFrameworkCore;
 using Repositorio;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Formats.Webp;
 
 namespace BlazorApp2.Services;
 
 /// <summary>
-/// Valida, decodifica e regrava imagens comerciais como WEBP, removendo metadados
-/// e evitando confiar no nome, extensão ou Content-Type enviados pelo navegador.
+/// Valida o contêiner WEBP sem decodificar imagens no processo da aplicação.
+/// Isso evita dependência de bibliotecas com licenciamento comercial e reduz
+/// a superfície de ataque de parsers de imagem no servidor.
 /// </summary>
 public sealed class ProdutoComercialFotoService(
     IDbContextFactory<MyDBContext> contextFactory,
@@ -17,6 +17,7 @@ public sealed class ProdutoComercialFotoService(
     public const long TamanhoMaximoBytes = 5 * 1024 * 1024;
     private const int DimensaoMaxima = 6000;
     private const long PixelsMaximos = 24_000_000;
+    private const string PrefixoPublico = "/uploads/produtos/";
 
     private string Diretorio
     {
@@ -44,67 +45,68 @@ public sealed class ProdutoComercialFotoService(
         if (!string.Equals(arquivo.ContentType, "image/webp", StringComparison.OrdinalIgnoreCase))
             return (false, "O arquivo precisa ser identificado como image/webp.");
 
+        // O tamanho é limitado antes da leitura e o conteúdo é validado por assinatura
+        // e estrutura RIFF; extensão e MIME enviados pelo cliente nunca são suficientes.
+        byte[] conteudo;
+        await using (var entrada = arquivo.OpenReadStream(TamanhoMaximoBytes))
+        using (var memoria = new MemoryStream((int)Math.Min(arquivo.Length, TamanhoMaximoBytes)))
+        {
+            await entrada.CopyToAsync(memoria, cancellationToken);
+            conteudo = memoria.ToArray();
+        }
+
+        if (!TentarValidarWebp(conteudo, out var mensagemValidacao))
+            return (false, mensagemValidacao);
+
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var produto = await db.ProdutoComercial.FirstOrDefaultAsync(x => x.Id == produtoId, cancellationToken);
         if (produto is null)
             return (false, "Produto comercial não encontrado.");
 
+        var diretorio = Diretorio;
         var nome = $"produto-{produtoId}-{Guid.NewGuid():N}.webp";
-        var destino = Path.Combine(Diretorio, nome);
+        var destino = Path.Combine(diretorio, nome);
         var temporario = destino + ".tmp";
 
         try
         {
-            Directory.CreateDirectory(Diretorio);
-            await using (var entrada = arquivo.OpenReadStream())
+            Directory.CreateDirectory(diretorio);
+            await using (var saida = new FileStream(temporario, FileMode.CreateNew, FileAccess.Write, FileShare.None,
+                             81920, FileOptions.Asynchronous | FileOptions.WriteThrough))
             {
-                var formato = await Image.DetectFormatAsync(entrada, cancellationToken);
-                if (!string.Equals(formato.Name, "WEBP", StringComparison.OrdinalIgnoreCase))
-                    return (false, "O conteúdo do arquivo não é uma imagem WEBP válida.");
-
-                // Identifica as dimensões antes de decodificar os pixels para limitar
-                // imagens com dimensões abusivas e reduzir risco de exaustão de memória.
-                entrada.Position = 0;
-                var info = await Image.IdentifyAsync(entrada, cancellationToken);
-                if (info.Width < 1 || info.Height < 1 ||
-                    info.Width > DimensaoMaxima || info.Height > DimensaoMaxima ||
-                    (long)info.Width * info.Height > PixelsMaximos)
-                    return (false, "A imagem excede as dimensões permitidas (máximo 6000 × 6000 e 24 megapixels).");
-
-                entrada.Position = 0;
-                using var imagem = await Image.LoadAsync(entrada, cancellationToken);
-                if (imagem.Frames.Count != 1)
-                    return (false, "Imagens animadas não são aceitas. Envie um WEBP estático.");
-
-                await using var saida = new FileStream(temporario, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-                await imagem.SaveAsWebpAsync(saida, new WebpEncoder { Quality = 82 }, cancellationToken);
+                await saida.WriteAsync(conteudo, cancellationToken);
+                await saida.FlushAsync(cancellationToken);
             }
 
             File.Move(temporario, destino);
             var fotoAnterior = produto.Foto;
-            produto.Foto = $"/uploads/produtos/{nome}";
+            produto.Foto = $"{PrefixoPublico}{nome}";
             produto.DataAtualizacaoUtc = DateTime.UtcNow;
-            await db.SaveChangesAsync(cancellationToken);
+            try
+            {
+                await db.SaveChangesAsync(cancellationToken);
+            }
+            catch
+            {
+                ExcluirArquivoGerado(destino);
+                throw;
+            }
 
             ExcluirFotoLocal(fotoAnterior);
             return (true, "Foto WEBP atualizada com sucesso.");
         }
-        catch (UnknownImageFormatException)
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            return (false, "O arquivo enviado não é uma imagem válida.");
-        }
-        catch (InvalidImageContentException)
-        {
-            return (false, "A imagem WEBP está corrompida ou possui conteúdo inválido.");
+            throw;
         }
         catch (Exception)
         {
-            if (File.Exists(destino)) File.Delete(destino);
-            return (false, "Não foi possível processar a imagem. Tente novamente.");
+            ExcluirArquivoGerado(destino);
+            return (false, "Não foi possível salvar a imagem. Tente novamente.");
         }
         finally
         {
-            if (File.Exists(temporario)) File.Delete(temporario);
+            ExcluirArquivoGerado(temporario);
         }
     }
 
@@ -124,25 +126,125 @@ public sealed class ProdutoComercialFotoService(
         return (true, "Foto removida com sucesso.");
     }
 
+    private static bool TentarValidarWebp(byte[] dados, out string mensagem)
+    {
+        mensagem = "O conteúdo enviado não é um WEBP válido.";
+        // RIFF header (12 bytes) + pelo menos um chunk.
+        if (dados.Length < 20 || !TemAssinatura(dados, 0, "RIFF") || !TemAssinatura(dados, 8, "WEBP"))
+            return false;
+
+        var tamanhoRiff = BinaryPrimitives.ReadUInt32LittleEndian(dados.AsSpan(4, 4));
+        if (tamanhoRiff != dados.Length - 8)
+            return false;
+
+        int? largura = null;
+        int? altura = null;
+        var encontrouImagem = false;
+        var encontrouVp8x = false;
+        var offset = 12;
+
+        while (offset < dados.Length)
+        {
+            if (dados.Length - offset < 8) return false;
+            var tipo = System.Text.Encoding.ASCII.GetString(dados, offset, 4);
+            var tamanho = BinaryPrimitives.ReadUInt32LittleEndian(dados.AsSpan(offset + 4, 4));
+            var inicio = offset + 8;
+            if (tamanho > int.MaxValue || tamanho > (uint)(dados.Length - inicio)) return false;
+            var comprimento = (int)tamanho;
+
+            if (tipo is "ANIM" or "ANMF")
+            {
+                mensagem = "Imagens animadas não são aceitas. Envie um WEBP estático.";
+                return false;
+            }
+
+            switch (tipo)
+            {
+                case "VP8X":
+                    if (encontrouVp8x || comprimento != 10) return false;
+                    encontrouVp8x = true;
+                    var flags = dados[inicio];
+                    if ((flags & 0x02) != 0)
+                    {
+                        mensagem = "Imagens animadas não são aceitas. Envie um WEBP estático.";
+                        return false;
+                    }
+                    largura = 1 + LerUInt24LittleEndian(dados.AsSpan(inicio + 4, 3));
+                    altura = 1 + LerUInt24LittleEndian(dados.AsSpan(inicio + 7, 3));
+                    break;
+
+                case "VP8 ":
+                    if (encontrouImagem || comprimento < 10) return false;
+                    // Cabeçalho de keyframe VP8: start code 9D 01 2A e dimensões de 14 bits.
+                    if (dados[inicio + 3] != 0x9D || dados[inicio + 4] != 0x01 || dados[inicio + 5] != 0x2A)
+                        return false;
+                    largura ??= BinaryPrimitives.ReadUInt16LittleEndian(dados.AsSpan(inicio + 6, 2)) & 0x3FFF;
+                    altura ??= BinaryPrimitives.ReadUInt16LittleEndian(dados.AsSpan(inicio + 8, 2)) & 0x3FFF;
+                    encontrouImagem = true;
+                    break;
+
+                case "VP8L":
+                    if (encontrouImagem || comprimento < 5 || dados[inicio] != 0x2F) return false;
+                    var b1 = dados[inicio + 1];
+                    var b2 = dados[inicio + 2];
+                    var b3 = dados[inicio + 3];
+                    var b4 = dados[inicio + 4];
+                    var larguraLossless = 1 + b1 + ((b2 & 0x3F) << 8);
+                    var alturaLossless = 1 + ((b2 >> 6) | (b3 << 2) | ((b4 & 0x0F) << 10));
+                    largura ??= larguraLossless;
+                    altura ??= alturaLossless;
+                    encontrouImagem = true;
+                    break;
+            }
+
+            var proximo = (long)inicio + comprimento + (comprimento & 1);
+            if (proximo > dados.Length) return false;
+            offset = (int)proximo;
+        }
+
+        if (offset != dados.Length || !encontrouImagem || largura is null || altura is null ||
+            largura.Value < 1 || altura.Value < 1 || largura.Value > DimensaoMaxima || altura.Value > DimensaoMaxima ||
+            (long)largura.Value * altura.Value > PixelsMaximos)
+        {
+            mensagem = "A imagem excede as dimensões permitidas ou não contém uma imagem WEBP estática válida (máximo 6000 × 6000 e 24 megapixels).";
+            return false;
+        }
+
+        mensagem = string.Empty;
+        return true;
+    }
+
+    private static int LerUInt24LittleEndian(ReadOnlySpan<byte> bytes) =>
+        bytes[0] | (bytes[1] << 8) | (bytes[2] << 16);
+
+    private static bool TemAssinatura(byte[] dados, int offset, string assinatura) =>
+        dados.AsSpan(offset, assinatura.Length).SequenceEqual(System.Text.Encoding.ASCII.GetBytes(assinatura));
+
     private void ExcluirFotoLocal(string? caminho)
     {
-        if (string.IsNullOrWhiteSpace(caminho) ||
-            !caminho.StartsWith("/uploads/produtos/", StringComparison.Ordinal))
+        if (string.IsNullOrWhiteSpace(caminho) || !caminho.StartsWith(PrefixoPublico, StringComparison.Ordinal))
             return;
 
-        var nome = caminho["/uploads/produtos/".Length..];
+        var nome = caminho[PrefixoPublico.Length..];
         if (string.IsNullOrWhiteSpace(nome) || nome != Path.GetFileName(nome) ||
             !nome.StartsWith("produto-", StringComparison.Ordinal) ||
             !nome.EndsWith(".webp", StringComparison.OrdinalIgnoreCase))
             return;
 
-        var arquivo = Path.GetFullPath(Path.Combine(Diretorio, nome));
         var raiz = Path.GetFullPath(Diretorio) + Path.DirectorySeparatorChar;
+        var arquivo = Path.GetFullPath(Path.Combine(Diretorio, nome));
         if (arquivo.StartsWith(raiz, StringComparison.Ordinal) && File.Exists(arquivo))
         {
             try { File.Delete(arquivo); }
             catch (IOException) { /* A remoção física pode ser repetida sem afetar o cadastro. */ }
             catch (UnauthorizedAccessException) { /* Não expõe caminhos nem detalhes ao cliente. */ }
         }
+    }
+
+    private static void ExcluirArquivoGerado(string caminho)
+    {
+        try { if (File.Exists(caminho)) File.Delete(caminho); }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
     }
 }

@@ -25,4 +25,9 @@ LICENSE
 README.md
 **/appsettings.Development.json
 .env.example
+<<<<<<< HEAD
 sixlabors.lic
+=======
+
+**/sixlabors.lic
+>>>>>>> cd2d6b1 (Remove ImageSharp e corrige upload WEBP)
