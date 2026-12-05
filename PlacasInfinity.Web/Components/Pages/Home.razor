@@ -84,14 +84,8 @@
                 @foreach (var produto in _produtos)
                 {
                     <article class="product-card" @key="produto.Id">
-                        @if (!string.IsNullOrWhiteSpace(produto.Foto))
-                        {
-                            <img src="@produto.Foto" alt="@produto.Nome" loading="lazy" onerror="this.onerror=null;this.src='/Media/placaAproxime.webp';" />
-                        }
-                        else
-                        {
-                            <div class="product-placeholder">∞</div>
-                        }
+                        <img src="@(string.IsNullOrWhiteSpace(produto.Foto) ? "/Media/placaAproxime.webp" : produto.Foto)"
+                             alt="@produto.Nome" loading="lazy" data-image-fallback="/Media/placaAproxime.webp" />
                         <div class="product-card-content">
                             <h3>@produto.Nome</h3>
                             <p>@produto.Descricao</p>

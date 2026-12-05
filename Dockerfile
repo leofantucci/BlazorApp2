@@ -1,4 +1,3 @@
-
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 
 WORKDIR /src
@@ -12,19 +11,19 @@ RUN dotnet publish BlazorApp2/BlazorApp2.csproj \
     -o /app/publish \
     --no-restore
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
+FROM mcr.microsoft.com/dotnet/aspnet:10.0
 
-WORKDIR /app
-
+# Instala a biblioteca libgssapi_krb5.so.2 (deve rodar como root, antes do USER app)
 RUN apt-get update && \
     apt-get install -y --no-install-recommends libgssapi-krb5-2 && \
     rm -rf /var/lib/apt/lists/*
 
+WORKDIR /app
+
 COPY --from=build /app/publish .
 
-RUN mkdir -p /app/wwwroot/uploads/produtos && \
-    chown -R app:app /app/wwwroot/uploads
-
+# Render injeta a variável PORT; localmente usamos 10000 como padrão.
+# O ASP.NET Core precisa escutar em 0.0.0.0 para receber tráfego do proxy.
 ENV ASPNETCORE_URLS=http://0.0.0.0:10000
 
 EXPOSE 10000

@@ -12,7 +12,7 @@ namespace BlazorApp2.Services;
 public sealed class ProdutoComercialFotoService(
     IDbContextFactory<MyDBContext> contextFactory,
     IWebHostEnvironment environment,
-    IConfiguration configuration, ILogger<ProdutoComercialFotoService> logger)
+    IConfiguration configuration)
 {
     public const long TamanhoMaximoBytes = 5 * 1024 * 1024;
     private const int DimensaoMaxima = 6000;
@@ -51,7 +51,18 @@ public sealed class ProdutoComercialFotoService(
         await using (var entrada = arquivo.OpenReadStream())
         using (var memoria = new MemoryStream((int)Math.Min(arquivo.Length, TamanhoMaximoBytes)))
         {
-            await entrada.CopyToAsync(memoria, cancellationToken);
+            // IFormFile.OpenReadStream não possui overload com limite (diferente de
+            // IBrowserFile). Aplicamos o limite durante a leitura para não confiar
+            // apenas no tamanho informado pelo multipart.
+            var buffer = new byte[81_920];
+            while (true)
+            {
+                var lidos = await entrada.ReadAsync(buffer.AsMemory(0, buffer.Length), cancellationToken);
+                if (lidos == 0) break;
+                if (memoria.Length + lidos > TamanhoMaximoBytes)
+                    return (false, "A imagem deve ter no máximo 5 MB.");
+                await memoria.WriteAsync(buffer.AsMemory(0, lidos), cancellationToken);
+            }
             conteudo = memoria.ToArray();
         }
 
@@ -99,17 +110,10 @@ public sealed class ProdutoComercialFotoService(
         {
             throw;
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            logger.LogError(
-                ex,
-                "Erro ao salvar foto do produto {ProdutoId}. Diretório: {Diretorio}",
-                produtoId,
-                diretorio);
-
             ExcluirArquivoGerado(destino);
-
-            return (false, "Não foi possível salvar a imagem. Verifique os logs.");
+            return (false, "Não foi possível salvar a imagem. Tente novamente.");
         }
         finally
         {
