@@ -22,6 +22,9 @@ RUN apt-get update && \
 
 COPY --from=build /app/publish .
 
+RUN mkdir -p /app/wwwroot/uploads/produtos && \
+    chown -R app:app /app/wwwroot/uploads
+
 ENV ASPNETCORE_URLS=http://0.0.0.0:10000
 
 EXPOSE 10000

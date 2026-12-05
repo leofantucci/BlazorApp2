@@ -12,7 +12,7 @@ namespace BlazorApp2.Services;
 public sealed class ProdutoComercialFotoService(
     IDbContextFactory<MyDBContext> contextFactory,
     IWebHostEnvironment environment,
-    IConfiguration configuration)
+    IConfiguration configuration, ILogger<ProdutoComercialFotoService> logger)
 {
     public const long TamanhoMaximoBytes = 5 * 1024 * 1024;
     private const int DimensaoMaxima = 6000;
@@ -99,10 +99,17 @@ public sealed class ProdutoComercialFotoService(
         {
             throw;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            logger.LogError(
+                ex,
+                "Erro ao salvar foto do produto {ProdutoId}. Diretório: {Diretorio}",
+                produtoId,
+                diretorio);
+
             ExcluirArquivoGerado(destino);
-            return (false, "Não foi possível salvar a imagem. Tente novamente.");
+
+            return (false, "Não foi possível salvar a imagem. Verifique os logs.");
         }
         finally
         {
