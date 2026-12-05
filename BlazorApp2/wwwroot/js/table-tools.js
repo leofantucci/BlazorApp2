@@ -53,6 +53,7 @@
                     </select>
                     <span class="infinity-control-caption">por página</span>
                 </label>
+                <span class="infinity-result-count" aria-live="polite"></span>
             </div>
             <div class="infinity-export-wrap">
                 <button type="button" class="infinity-export-button" aria-expanded="false">
