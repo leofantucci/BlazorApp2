@@ -27,3 +27,7 @@ Thumbs.db
 appsettings.Development.json
 secrets*.json
 !.env.example
+
+# Fotos enviadas pelos produtos comerciais (não versionar uploads)
+BlazorApp2/wwwroot/uploads/produtos/*
+!BlazorApp2/wwwroot/uploads/produtos/.gitkeep
