@@ -6,17 +6,7 @@ COPY . .
 
 RUN dotnet restore BlazorApp2/BlazorApp2.csproj
 
-RUN --mount=type=secret,id=sixlabors_lic \
-    dotnet publish BlazorApp2/BlazorApp2.csproj \
-    -c Release \
-    -o /app/publish \
-    -p:SixLaborsLicenseFile=/run/secrets/sixlabors_lic \
-    --no-restore
-
-FROM mcr.microsoft.com/dotnet/aspnet:10.0
-
-# Instala a biblioteca libgssapi_krb5.so.2 (deve rodar como root, antes do USER app)
-RUN apt-get update && \
+RUN dotnet publish BlazorApp2/BlazorApp2.csproj -c Release -o /app/publish --no-restore
     apt-get install -y --no-install-recommends libgssapi-krb5-2 && \
     rm -rf /var/lib/apt/lists/*
 

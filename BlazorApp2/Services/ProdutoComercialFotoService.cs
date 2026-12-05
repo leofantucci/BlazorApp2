@@ -48,7 +48,7 @@ public sealed class ProdutoComercialFotoService(
         // O tamanho é limitado antes da leitura e o conteúdo é validado por assinatura
         // e estrutura RIFF; extensão e MIME enviados pelo cliente nunca são suficientes.
         byte[] conteudo;
-        await using (var entrada = arquivo.OpenReadStream(TamanhoMaximoBytes))
+        await using (var entrada = arquivo.OpenReadStream())
         using (var memoria = new MemoryStream((int)Math.Min(arquivo.Length, TamanhoMaximoBytes)))
         {
             await entrada.CopyToAsync(memoria, cancellationToken);
