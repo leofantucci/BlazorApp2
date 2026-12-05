@@ -52,7 +52,7 @@
                             </td>
                             <td>@(peca.Impressora?.Modelo ?? "Não informada")</td>
                             <td>@peca.Peso_Impressao.ToString("N3") g</td>
-                            <td>@RepositorioTechToys.ObterQuantidadeEstoque<Peca>(peca.Id).ToString("N0") UN</td>
+                            <td>@(RepositorioTechToys.ObterQuantidadeEstoque<Peca>(peca.Id).ToString("N0")) UN </td>
                             <td>@(peca.Ativo ? "Ativa" : "Inativa")</td>
                             <td>
                                 <button type="button" class="btn btn-sm btn-primary"
