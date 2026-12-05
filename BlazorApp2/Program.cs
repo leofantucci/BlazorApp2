@@ -32,7 +32,8 @@ builder.Services.AddAntiforgery(options =>
 // 2. Banco de dados e Repositório
 var connectionString = Repositorio.ConnectionStringResolver.Resolve(
     Environment.GetEnvironmentVariable("DATABASE_URL"),
-    builder.Configuration.GetConnectionString("DefaultConnection"));
+    builder.Configuration.GetConnectionString("DefaultConnection"),
+    requireSsl: builder.Environment.IsProduction());
 
 if (string.IsNullOrWhiteSpace(connectionString))
 {

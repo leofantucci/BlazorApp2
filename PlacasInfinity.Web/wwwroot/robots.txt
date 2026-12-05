@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /minha-conta
+Disallow: /meus-pedidos
+Disallow: /comprar
+Disallow: /pedido/
+Disallow: /privacidade/exportar
+
+Sitemap: https://placas-infinity.onrender.com/sitemap.xml

@@ -33,7 +33,7 @@
     }
 
     function setup(table) {
-        if (initialized.has(table) || !table.querySelector('tbody')) return;
+        if (initialized.has(table) || !table.querySelector('tbody') || table.closest('.pagina-formulario, [data-no-table-tools], form')) return;
         initialized.add(table);
         const body = table.tBodies[0];
         let rows = Array.from(body.rows);

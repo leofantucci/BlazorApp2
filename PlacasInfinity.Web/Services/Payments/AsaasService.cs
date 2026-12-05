@@ -176,20 +176,9 @@ public sealed class AsaasService
 
     private static string ExtrairErro(string json, int status)
     {
-        try
-        {
-            using var doc = JsonDocument.Parse(json);
-            if (doc.RootElement.TryGetProperty("errors", out var errors) && errors.ValueKind == JsonValueKind.Array)
-            {
-                var messages = errors.EnumerateArray()
-                    .Select(e => e.TryGetProperty("description", out var d) ? d.GetString() : null)
-                    .Where(x => !string.IsNullOrWhiteSpace(x));
-                var joined = string.Join("; ", messages);
-                if (!string.IsNullOrWhiteSpace(joined)) return $"Asaas (HTTP {status}): {joined}";
-            }
-        }
-        catch { }
-        return $"Falha na API do Asaas (HTTP {status}). Verifique os dados do cliente e as configurações da conta Sandbox.";
+        // Não reproduz descrições recebidas do provedor: elas podem conter dados
+        // fornecidos pelo titular. O detalhe técnico fica restrito ao status HTTP.
+        return $"Falha na API do Asaas (HTTP {status}). Verifique a configuração e os dados da operação.";
     }
 
     private static string SomenteDigitos(string? valor) => new((valor ?? string.Empty).Where(char.IsDigit).ToArray());

@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
 using System.Security.Claims;
+using System.Text.Json;
 using TechToysDominio;
 using PlacasInfinity.Web.Components;
 using Repositorio;
@@ -22,9 +23,21 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-    // A aplicação é publicada atrás do proxy gerenciado do Render.
-    options.KnownIPNetworks.Clear();
-    options.KnownProxies.Clear();
+    options.ForwardLimit = 1;
+
+    // Só confia em proxies explicitamente cadastrados. Não limpar KnownProxies/
+    // KnownNetworks: isso faria a aplicação aceitar X-Forwarded-* de qualquer origem.
+    var trustedProxyIps = Environment.GetEnvironmentVariable("TRUSTED_PROXY_IPS");
+    if (!string.IsNullOrWhiteSpace(trustedProxyIps))
+    {
+        foreach (var value in trustedProxyIps.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            if (System.Net.IPAddress.TryParse(value, out var proxyIp))
+                options.KnownProxies.Add(proxyIp);
+            else
+                throw new InvalidOperationException("TRUSTED_PROXY_IPS contém um endereço IP inválido.");
+        }
+    }
 });
 
 builder.Services.AddRazorComponents()
@@ -63,7 +76,8 @@ builder.Services.AddScoped<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();
 // Banco de dados compartilhado com o Gestão Infinity
 var connectionString = ConnectionStringResolver.Resolve(
     Environment.GetEnvironmentVariable("DATABASE_URL"),
-    builder.Configuration.GetConnectionString("DefaultConnection"));
+    builder.Configuration.GetConnectionString("DefaultConnection"),
+    requireSsl: builder.Environment.IsProduction());
 
 if (string.IsNullOrWhiteSpace(connectionString))
 {
@@ -150,8 +164,10 @@ app.MapPost("/conta/cadastrar", async (HttpContext http, ContaService conta, IAn
     var email = form["Email"].ToString();
     var senha = form["Senha"].ToString();
     var telefone = form["Telefone"].ToString();
+    var aceitouTermos = string.Equals(form["AceiteTermos"].ToString(), "true", StringComparison.OrdinalIgnoreCase);
     var destino = ObterDestinoLocal(form["ReturnUrl"].ToString());
-    if (!await conta.RegistrarAsync(nome, email, senha, telefone))
+    if (!aceitouTermos) return Results.Redirect("/conta?erro=aceite" + (destino == "/minha-conta" ? "" : "&returnUrl=" + Uri.EscapeDataString(destino)));
+    if (!await conta.RegistrarAsync(nome, email, senha, telefone, aceitouTermos))
         return Results.Redirect("/conta?erro=cadastro" + (destino == "/minha-conta" ? "" : "&returnUrl=" + Uri.EscapeDataString(destino)));
     var usuario = await conta.AutenticarAsync(email, senha);
     if (usuario is null) return Results.Redirect("/conta?erro=login");
@@ -179,6 +195,37 @@ app.MapPost("/conta/entrar", async (HttpContext http, ContaService conta, IAntif
         });
     return Results.Redirect(destino);
 }).RequireRateLimiting("account");
+
+// Exportação LGPD: consulta somente a conta autenticada e não inclui hashes,
+ // tokens, identificadores internos do Asaas, QR Codes ou payloads de webhook.
+app.MapGet("/privacidade/exportar", async Task<IResult> (HttpContext http, ContaService conta, CancellationToken ct) =>
+{
+    http.Response.Headers["Cache-Control"] = "no-store, no-cache, must-revalidate";
+    http.Response.Headers["Pragma"] = "no-cache";
+    if (!int.TryParse(http.User.FindFirstValue(ClaimTypes.NameIdentifier), out var usuarioId))
+        return Results.Unauthorized();
+
+    var dados = await conta.ObterExportacaoDadosAsync(usuarioId, ct);
+    if (dados is null) return Results.NotFound();
+
+    var json = JsonSerializer.SerializeToUtf8Bytes(dados, new JsonSerializerOptions(JsonSerializerDefaults.Web)
+    {
+        WriteIndented = true
+    });
+    return Results.File(json, "application/json; charset=utf-8",
+        $"placas-infinity-dados-{DateTime.UtcNow:yyyyMMdd}.json");
+}).RequireAuthorization();
+
+
+app.MapPost("/conta/excluir", async (HttpContext http, ContaService conta, IAntiforgery antiforgery) =>
+{
+    await antiforgery.ValidateRequestAsync(http);
+    if (!int.TryParse(http.User.FindFirstValue(ClaimTypes.NameIdentifier), out var id)) return Results.Redirect("/conta");
+    var resultado = await conta.ExcluirContaAsync(id);
+    if (!resultado.Sucesso) return Results.Redirect("/minha-conta?excluirErro=" + Uri.EscapeDataString(resultado.Motivo));
+    await http.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+    return Results.Redirect("/?contaExcluida=1");
+}).RequireAuthorization();
 
 app.MapPost("/conta/sair", async (HttpContext http, IAntiforgery antiforgery) =>
 {

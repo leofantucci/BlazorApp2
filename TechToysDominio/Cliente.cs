@@ -18,6 +18,10 @@ namespace TechToysDominio
     {
         public int Id { get; set; }
 
+        // Registro de aceite dos Termos e da Política no cadastro da conta.
+        public DateTime? AceiteTermosEmUtc { get; set; }
+        [StringLength(30)] public string? VersaoTermosAceita { get; set; }
+
         [Required(ErrorMessage = "O nome é obrigatório.")]
         [StringLength(100)]
         public string Nome { get; set; } = string.Empty;

@@ -10,9 +10,9 @@
 @inject ILogger<VendasComerciaisVisualizar> Logger
 
 <PageTitle>Painel de controle - E-commerce Infinity</PageTitle>
-<div class="centralizado">
+<div class="centralizado commerce-dashboard">
     <div class="faixaNinja corSecundaria"><p>Painel de controle - Placas Infinity</p></div>
-    <div class="d-flex flex-wrap gap-2 my-3 align-items-center">
+    <div class="commerce-dashboard-actions d-flex flex-wrap gap-2 my-3 align-items-center justify-content-center">
         <a class="btn btn-outline-primary" href="/produtos-comerciais/visualizar">Gerenciar produtos</a>
         <a class="btn btn-outline-secondary" href="/ecommerce">Voltar ao e-commerce</a>
         <button class="btn btn-outline-success" @onclick="AtualizarManualmenteAsync" disabled="@_carregando">
@@ -22,7 +22,7 @@
         <small class="text-muted ms-auto">Atualização automática a cada 5 segundos · Última atualização: @_ultimaAtualizacao.ToLocalTime().ToString("HH:mm:ss")</small>
     </div>
 
-    <div class="row g-3 mb-3">
+    <div class="row g-3 mb-3 justify-content-center">
         @foreach (var status in _statusCards)
         {
             var quantidade = _vendas.Count(v => v.Status == status.Status);
@@ -50,7 +50,7 @@
     </div>
 
 
-    <section class="row g-3 mb-4 mt-1">
+    <section class="row g-3 mb-4 mt-1 justify-content-center commerce-section">
         <div class="col-12"><h5 class="mb-0">Desempenho de vendas</h5><small class="text-muted">Indicadores calculados com base nos pedidos não cancelados.</small></div>
         @foreach (var periodo in new[] { ("Hoje", InicioHoje), ("Esta semana", InicioSemana), ("Este mês", InicioMes) })
         {
@@ -64,7 +64,7 @@
             </div>
         }
     </section>
-    <section class="card p-3 mb-4 shadow-sm">
+    <section class="card p-3 mb-4 shadow-sm commerce-panel">
         <div class="d-flex justify-content-between flex-wrap gap-2"><h5>Faturamento diário</h5><small class="text-muted">Últimos 7 dias · bruto</small></div>
         <div class="d-flex align-items-end gap-2" style="height:150px">
             @foreach (var dia in UltimosSeteDias)
@@ -79,7 +79,7 @@
             }
         </div>
     </section>
-    <section class="card p-3 mb-4 shadow-sm">
+    <section class="card p-3 mb-4 shadow-sm commerce-panel">
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
             <div><h5 class="mb-1">Alertas de estoque</h5><small class="text-muted">Itens com quantidade igual ou inferior a 5 unidades</small></div>
             <span class="badge @(_estoquesBaixos.Count > 0 ? "bg-warning text-dark" : "bg-success")">@_estoquesBaixos.Count alerta(s)</span>
@@ -94,7 +94,7 @@
             <a class="btn btn-sm btn-outline-primary mt-3 align-self-start" href="/estoque/visualizar">Abrir estoque</a>
         }
     </section>
-    <section class="card p-3 mb-4 shadow-sm">
+    <section class="card p-3 mb-4 shadow-sm commerce-panel">
         <h5>Produtos mais vendidos</h5>
         @if (ProdutosMaisVendidos.Count == 0) { <p class="text-muted mb-0">Ainda não há itens vendidos.</p> }
         else
@@ -335,3 +335,14 @@
         return ValueTask.CompletedTask;
     }
 }
+
+<style>
+.commerce-dashboard{width:min(100% - 24px,1500px);margin-inline:auto}
+.commerce-dashboard-actions{max-width:100%;text-align:center}
+.commerce-dashboard-actions small{margin-left:0!important;flex:1 1 100%;text-align:center}
+.commerce-dashboard>.row,.commerce-dashboard>.commerce-section,.commerce-dashboard>.commerce-panel{margin-left:auto;margin-right:auto}
+.commerce-dashboard>.commerce-panel{width:100%;max-width:1450px}
+.commerce-dashboard .commerce-section>div:first-child{text-align:center}
+.commerce-dashboard .commerce-section>div:first-child h5{font-weight:750}
+@@media(max-width:700px){.commerce-dashboard{width:100%;padding-inline:10px}.commerce-dashboard-actions>*{flex:1 1 100%}.commerce-dashboard-actions .btn{width:100%}.commerce-dashboard .commerce-panel{padding:14px!important}.commerce-dashboard .table-responsive{font-size:.86rem}}
+</style>

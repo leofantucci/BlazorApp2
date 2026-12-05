@@ -1,4 +1,5 @@
 @page "/vendas"
+@attribute [Authorize]
 @rendermode InteractiveServer
 
 @using Microsoft.AspNetCore.Authorization
@@ -39,7 +40,7 @@
 
     <!-- Área exclusiva para o botão Voltar, logo abaixo do bloco de cards -->
     <div class="area-botoes">
-        <button type="button" class="btn btn-secondary mt-3" @onclick="Voltar">Voltar</button>
+        <button type="button" class="btn btn-secondary btn-voltar-visao" @onclick="Voltar">Voltar</button>
     </div>
 </div>
 

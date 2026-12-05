@@ -26,6 +26,7 @@ public sealed class CheckoutInput
     [Required, StringLength(2, MinimumLength = 2)] public string Estado { get; set; } = string.Empty;
     [Required, StringLength(20)] public string CEP { get; set; } = string.Empty;
     public string? Observacoes { get; set; }
+    public bool AceitouTermos { get; set; }
 }
 
 public sealed class LojaService(
@@ -36,6 +37,19 @@ public sealed class LojaService(
 {
     public decimal? FreteFixo => lojaOptions.Value.FreteFixo;
     public bool FreteConfigurado => FreteFixo.HasValue && FreteFixo.Value >= 0m && FreteFixo.Value <= 10000m;
+    
+    /// <summary>Obtém o frete fixo persistido na configuração da loja, com fallback para opções.</summary>
+    public async Task<decimal?> ObterFreteAsync(CancellationToken cancellationToken = default)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var frete = await db.ConfiguracaoLoja
+            .AsNoTracking()
+            .Where(x => x.Id == 1)
+            .Select(x => (decimal?)x.FreteFixo)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        return frete ?? lojaOptions.Value.FreteFixo;
+    }
     // Chave opaca assinada: o ID sequencial do pedido, sozinho, nunca autoriza acesso.
     public string GerarChaveAcessoPedido(int vendaId)
     {
@@ -93,6 +107,8 @@ public sealed class LojaService(
     {
         if (usuarioComercialId <= 0)
             throw new UnauthorizedAccessException("É necessário estar autenticado para finalizar a compra.");
+        if (!dados.AceitouTermos)
+            throw new InvalidOperationException("É necessário aceitar os Termos de Uso e a Política de Privacidade.");
         if (itens.Count == 0) throw new InvalidOperationException("Adicione ao menos um produto.");
         if (string.IsNullOrWhiteSpace(dados.Nome) || dados.Nome.Trim().Length > 100 ||
             string.IsNullOrWhiteSpace(dados.Email) || dados.Email.Trim().Length > 150 ||
@@ -159,7 +175,8 @@ public sealed class LojaService(
             throw new InvalidOperationException("Informe um CPF ou CNPJ válido para gerar o PIX.");
         }
 
-        var freteFixo = lojaOptions.Value.FreteFixo;
+        await using var dbFrete = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var freteFixo = await dbFrete.ConfiguracaoLoja.AsNoTracking().Where(x => x.Id == 1).Select(x => (decimal?)x.FreteFixo).FirstOrDefaultAsync(cancellationToken) ?? lojaOptions.Value.FreteFixo;
         if (!freteFixo.HasValue || freteFixo.Value < 0m || freteFixo.Value > 10000m)
             throw new InvalidOperationException(
                 "O frete ainda não foi configurado pela loja. Entre em contato com o atendimento.");
@@ -167,6 +184,8 @@ public sealed class LojaService(
         var venda = new VendaComercial
         {
             Cliente = cliente,
+            AceiteTermosEmUtc = DateTime.UtcNow,
+            VersaoTermosAceita = "2026-12-04",
             Data_Hora = DateTime.UtcNow,
             Status = StatusVendaComercial.AguardandoPagamento,
             Frete = freteFixo.Value,

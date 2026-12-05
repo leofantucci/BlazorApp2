@@ -53,14 +53,14 @@
 
         <div class="mt-3">
             <a class="btn btn-primary" href="/clientes/cadastrar">Novo Cliente</a>
-            <button type="button" class="btn btn-secondary mt-3" @onclick="Voltar">Voltar</button>
+            <button type="button" class="btn btn-secondary btn-voltar-crud" @onclick="Voltar">Voltar</button>
         </div>
     }
     else
     {
         <p class="texto-padrao-1 mt-3">Nenhum cliente cadastrado no momento.</p>
         <a class="btn btn-primary" href="/clientes/cadastrar">Cadastrar Agora</a>
-        <button type="button" class="btn btn-secondary mt-3" @onclick="Voltar">Voltar</button>
+        <button type="button" class="btn btn-secondary btn-voltar-crud" @onclick="Voltar">Voltar</button>
     }
 </div>
 

@@ -5,14 +5,16 @@
 @using Repositorio
 @using TechToysDominio
 @inject IDbContextFactory<MyDBContext> ContextFactory
+@inject IJSRuntime JS
 
 <PageTitle>Produtos comerciais - Gestão Infinity</PageTitle>
 <div class="centralizado">
     <div class="faixaNinja corSecundaria"><p>Produtos comerciais da loja</p></div>
-    <div class="d-flex flex-wrap gap-2 my-3">
+    <div class="d-flex flex-wrap gap-2 my-3 align-items-center">
         <a class="btn btn-primary" href="/produtos-comerciais/cadastrar">Cadastrar produto</a>
         <a class="btn btn-outline-secondary" href="/ecommerce">Voltar ao e-commerce</a>
         <a class="btn btn-outline-primary" href="/estoque-comercial">Gerenciar estoque comercial</a>
+        <button type="button" class="btn btn-primary ms-auto" @onclick="AbrirFrete">Configurar frete</button>
     </div>
     @if (!string.IsNullOrWhiteSpace(_erro)) { <div class="alert alert-danger">@_erro</div> }
     @if (_produtos.Count == 0) { <div class="alert alert-info">Nenhum produto comercial cadastrado.</div> }
@@ -34,11 +36,52 @@
         </table></div>
     }
 </div>
+    @if (_modalFrete)
+    {
+        <div class="frete-overlay" role="dialog" aria-modal="true" aria-labelledby="freteTitulo">
+            <div class="frete-modal">
+                <div class="frete-modal-header"><h2 id="freteTitulo">Configuração do frete</h2><button class="frete-fechar" type="button" aria-label="Fechar" @onclick="FecharFrete">×</button></div>
+                <p>Valor fixo aplicado a todos os pedidos, independente do CEP.</p>
+                <label for="valorFrete">Frete atual / novo valor (R$)</label>
+                <input id="valorFrete" class="form-control" type="number" min="0" max="10000" step="0.01" @bind="_valorFrete" />
+                @if (!string.IsNullOrWhiteSpace(_mensagemFrete)) { <div class="alert @(_freteSucesso ? "alert-success" : "alert-danger") mt-3">@_mensagemFrete</div> }
+                <div class="frete-modal-actions"><button class="btn btn-outline-secondary" type="button" @onclick="FecharFrete">Cancelar</button><button class="btn btn-primary" type="button" disabled="@_salvandoFrete" @onclick="SalvarFrete">@(_salvandoFrete ? "Salvando..." : "Salvar frete")</button></div>
+            </div>
+        </div>
+    }
 @code {
     private readonly System.Globalization.CultureInfo _br = new("pt-BR");
     private List<ProdutoComercial> _produtos = new();
     private string? _erro;
     private Dictionary<int, decimal> _saldos = new();
+    private bool _modalFrete, _salvandoFrete, _freteSucesso;
+    private decimal _valorFrete;
+    private string? _mensagemFrete;
+    private async Task AbrirFrete()
+    {
+        await using var db = await ContextFactory.CreateDbContextAsync();
+        var cfg = await db.ConfiguracaoLoja.AsNoTracking().FirstOrDefaultAsync(x => x.Id == 1);
+        _valorFrete = cfg?.FreteFixo ?? 15m;
+        _mensagemFrete = null; _modalFrete = true;
+    }
+    private void FecharFrete() => _modalFrete = false;
+    private async Task SalvarFrete()
+    {
+        if (_valorFrete < 0m || _valorFrete > 10000m) { _mensagemFrete = "Informe um valor entre R$ 0,00 e R$ 10.000,00."; _freteSucesso = false; return; }
+        _salvandoFrete = true;
+        try
+        {
+            await using var db = await ContextFactory.CreateDbContextAsync();
+            var cfg = await db.ConfiguracaoLoja.FirstOrDefaultAsync(x => x.Id == 1);
+            if (cfg is null) { cfg = new ConfiguracaoLoja { Id = 1, FreteFixo = _valorFrete, AtualizadoEmUtc = DateTime.UtcNow }; db.ConfiguracaoLoja.Add(cfg); }
+            else { cfg.FreteFixo = _valorFrete; cfg.AtualizadoEmUtc = DateTime.UtcNow; }
+            await db.SaveChangesAsync();
+            _mensagemFrete = "Frete salvo. O checkout utilizará o novo valor.";
+            _freteSucesso = true;
+        }
+        catch { _mensagemFrete = "Não foi possível salvar. Verifique se a migration de ConfiguracaoLoja foi aplicada."; _freteSucesso = false; }
+        finally { _salvandoFrete = false; }
+    }
     protected override async Task OnInitializedAsync()
     {
         try { await using var db = await ContextFactory.CreateDbContextAsync(); _produtos = await db.ProdutoComercial.AsNoTracking().Include(p => p.ProdutoBase).OrderBy(p => p.Nome).ToListAsync(); _saldos = await db.Estoque.AsNoTracking().Where(e => e.TipoItem == nameof(ProdutoComercial)).ToDictionaryAsync(e => e.ItemId, e => e.Quantidade); }

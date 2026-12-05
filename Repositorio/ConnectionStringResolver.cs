@@ -4,13 +4,20 @@ namespace Repositorio;
 
 public static class ConnectionStringResolver
 {
-    public static string? Resolve(string? databaseUrl, string? defaultConnection = null)
+    public static string? Resolve(string? databaseUrl, string? defaultConnection = null, bool requireSsl = false)
     {
         var value = string.IsNullOrWhiteSpace(databaseUrl) ? defaultConnection : databaseUrl;
         if (string.IsNullOrWhiteSpace(value)) return null;
         if (!value.StartsWith("postgres://", StringComparison.OrdinalIgnoreCase) &&
             !value.StartsWith("postgresql://", StringComparison.OrdinalIgnoreCase))
-            return value;
+        {
+            if (!requireSsl) return value;
+
+            var builder = new NpgsqlConnectionStringBuilder(value);
+            if (builder.SslMode is SslMode.Disable or SslMode.Prefer)
+                builder.SslMode = SslMode.Require;
+            return builder.ConnectionString;
+        }
 
         var uri = new Uri(value);
         var credentials = uri.UserInfo.Split(':', 2);

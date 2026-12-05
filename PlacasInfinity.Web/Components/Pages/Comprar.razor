@@ -9,6 +9,7 @@
 @using System.Security.Claims
 
 <PageTitle>Finalizar compra | Placas Infinity</PageTitle>
+<HeadContent><meta name="robots" content="noindex,nofollow" /></HeadContent>
 <div class="store-shell checkout-shell">
     <header class="store-header"><a class="store-brand" href="/">∞ <span>PLACAS INFINITY</span></a><a href="/" class="back-link">← Voltar à loja</a></header>
     @if (_carregando)
@@ -60,11 +61,12 @@
                         {
                             <p class="store-error">@_erro</p>
                         }
-                        @if (!Loja.FreteConfigurado)
+                        <label class="privacy-consent checkout-consent"><InputCheckbox @bind-Value="_dados.AceitouTermos" /> <span>Li e concordo com os <a href="/termos" target="_blank" rel="noopener noreferrer">Termos de Uso</a> e a <a href="/privacidade" target="_blank" rel="noopener noreferrer">Política de Privacidade</a>, ciente do tratamento dos meus dados para processar o pedido.</span></label>
+                        @if (!_freteConfigurado)
                         {
                             <p class="store-error">A loja ainda não configurou o frete. Não é possível concluir a compra neste momento.</p>
                         }
-                        <button class="store-primary submit-button" type="submit" disabled="@(_enviando || !Loja.FreteConfigurado)">@(_enviando ? "Registrando pedido..." : "Confirmar pedido")</button>
+                        <button class="store-primary submit-button" type="submit" disabled="@(_enviando || !_freteConfigurado || !_dados.AceitouTermos)">@(_enviando ? "Registrando pedido..." : "Confirmar pedido")</button>
                         <p class="checkout-disclaimer">Após confirmar, será gerado um PIX seguro pelo Asaas. O pedido só será aprovado após a confirmação do pagamento.</p>
                     </EditForm>
                 </section>
@@ -80,8 +82,8 @@
                     </div>
                 }
                 <div class="summary-total"><span>Produtos</span><strong>@Total.ToString("C2", new System.Globalization.CultureInfo("pt-BR"))</strong></div>
-                <div class="summary-total"><span>Frete</span><strong>@(Loja.FreteConfigurado ? Loja.FreteFixo!.Value.ToString("C2", new System.Globalization.CultureInfo("pt-BR")) : "A configurar")</strong></div>
-                <div class="summary-total"><span>Total</span><strong>@((Total + (Loja.FreteConfigurado ? Loja.FreteFixo!.Value : 0m)).ToString("C2", new System.Globalization.CultureInfo("pt-BR")))</strong></div>
+                <div class="summary-total"><span>Frete</span><strong>@(_freteConfigurado ? _freteFixo!.Value.ToString("C2", new System.Globalization.CultureInfo("pt-BR")) : "A configurar")</strong></div>
+                <div class="summary-total"><span>Total</span><strong>@((Total + (_freteConfigurado ? _freteFixo!.Value : 0m)).ToString("C2", new System.Globalization.CultureInfo("pt-BR")))</strong></div>
                 <small>Pagamento via PIX processado pelo Asaas.</small>
                 <a class="checkout-back-cart" href="/#produtos">← Continuar comprando</a>
             </aside>
@@ -90,6 +92,8 @@
 </div>
 
 @code {
+    private decimal? _freteFixo;
+    private bool _freteConfigurado;
     [Parameter] public int ProdutoId { get; set; }
     private readonly CheckoutInput _dados = new();
     private readonly List<(ProdutoComercial Produto, int Quantidade)> _itens = new();
@@ -104,6 +108,8 @@
 
     protected override async Task OnParametersSetAsync()
     {
+        _freteFixo = await Loja.ObterFreteAsync();
+        _freteConfigurado = _freteFixo.HasValue && _freteFixo.Value >= 0m && _freteFixo.Value <= 10000m;
         _carregando = true;
         if (!_dadosCarregados)
         {

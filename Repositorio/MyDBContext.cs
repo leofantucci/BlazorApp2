@@ -36,6 +36,7 @@ namespace Repositorio
         public DbSet<VendaComercialItem> VendaComercialItem { get; set; }
         public DbSet<Pagamento> Pagamento { get; set; }
         public DbSet<ControleComercial> ControleComercial { get; set; }
+        public DbSet<ConfiguracaoLoja> ConfiguracaoLoja { get; set; }
         public DbSet<AsaasWebhookEvento> AsaasWebhookEventos { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -60,6 +61,7 @@ namespace Repositorio
                 entity.Property(x => x.Telefone).HasMaxLength(20);
                 entity.Property(x => x.Email).HasMaxLength(150);
                 entity.Property(x => x.AsaasCustomerId).HasMaxLength(80);
+                entity.Property(x => x.VersaoTermosAceita).HasMaxLength(30);
             });
 
             modelBuilder.Entity<Usuario>()
@@ -73,6 +75,13 @@ namespace Repositorio
                 entity.HasOne(x => x.Cliente).WithOne()
                     .HasForeignKey<UsuarioComercial>(x => x.ClienteId)
                     .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<ConfiguracaoLoja>(entity =>
+            {
+                entity.ToTable("ConfiguracaoLoja");
+                entity.HasKey(x => x.Id);
+                entity.Property(x => x.FreteFixo).HasPrecision(18, 2);
             });
 
             modelBuilder.Entity<ProdutoComercial>(entity =>
@@ -89,6 +98,7 @@ namespace Repositorio
             modelBuilder.Entity<VendaComercial>(entity =>
             {
                 entity.Property(x => x.Status).HasConversion<int>();
+                entity.Property(x => x.VersaoTermosAceita).HasMaxLength(30);
                 entity.Property(x => x.Subtotal).HasPrecision(18, 2);
                 entity.Property(x => x.Frete).HasPrecision(18, 2);
                 entity.Property(x => x.Desconto).HasPrecision(18, 2);

@@ -264,3 +264,19 @@ button,a,input,select,textarea,[tabindex]:focus-visible{scroll-margin:12px}
 .checkout-account-required p { margin-bottom: 22px; }
 .checkout-account-required small { display: block; margin-top: 14px; color: var(--store-muted); line-height: 1.6; }
 .checkout-form-card input:disabled { opacity: .75; cursor: not-allowed; }
+
+/* Consentimento e páginas legais */
+.privacy-consent{display:flex;align-items:flex-start;gap:11px;margin:18px 0 20px;padding:14px 15px;border:1px solid var(--store-line);border-radius:11px;background:rgba(4,42,51,.72);color:var(--store-muted);font-size:13px;line-height:1.6;cursor:pointer}
+.privacy-consent input{width:18px;height:18px;flex:0 0 18px;margin:2px 0 0;accent-color:var(--store-accent)}
+.privacy-consent a{color:#65D9D2;text-decoration:underline;text-underline-offset:2px;font-weight:700}
+.privacy-consent a:hover{color:#fff}
+.checkout-consent{margin-top:8px}
+.legal-shell{padding-bottom:65px}
+.legal-content{max-width:900px;margin-inline:auto}
+.legal-content .profile-heading{margin:48px 0 26px}
+.legal-content .profile-card{margin:16px 0;padding:clamp(20px,4vw,30px);overflow-wrap:anywhere}
+.legal-content .profile-card h2{margin:0 0 13px;color:var(--store-text);font-size:clamp(19px,2.5vw,23px)}
+.legal-content .profile-card p,.legal-content .profile-card li{color:var(--store-muted);font-size:15px;line-height:1.75}
+.legal-content .profile-card ul{padding-left:22px;margin:12px 0}
+.legal-content .profile-card a:not(.store-primary){color:#65D9D2;overflow-wrap:anywhere}
+@media(max-width:760px){.legal-content .profile-heading{margin:30px 0 20px}.legal-content .profile-card{padding:19px}.privacy-consent{font-size:12px}}

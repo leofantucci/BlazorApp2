@@ -6,6 +6,7 @@
 @using System.Security.Claims
 
 <PageTitle>Minha conta | Placas Infinity</PageTitle>
+<HeadContent><meta name="robots" content="noindex,nofollow" /></HeadContent>
 <div class="store-shell account-shell">
     <header class="store-header">
         <a class="store-brand" href="/">∞ <span>PLACAS INFINITY</span></a>
@@ -46,6 +47,16 @@
                 </form>
             </section>
             <a class="account-order-link" href="/meus-pedidos">Acompanhar meus pedidos →</a>
+            <a class="account-order-link" href="/privacidade">Privacidade e meus dados →</a>
+            @if (Navigation.ToAbsoluteUri(Navigation.Uri).Query.Contains("excluirErro="))
+            { <p class="account-error">@Uri.UnescapeDataString(Navigation.ToAbsoluteUri(Navigation.Uri).Query.Split("excluirErro=")[1].Split('&')[0])</p> }
+            <section class="account-form-card profile-card">
+                <h2>Excluir minha conta</h2>
+                <p>Esta ação é irreversível. Você perderá o acesso para editar os links e dados das placas NFC vinculadas à sua conta. Pedidos pagos em produção ou transporte impedem a exclusão até a entrega.</p>
+                <form method="post" action="/conta/excluir" onsubmit="return confirm('Confirma a exclusão da conta? Você perderá o acesso para editar suas placas NFC.');"><AntiforgeryToken />
+                    <button class="store-primary" type="submit">Excluir minha conta</button>
+                </form>
+            </section>
         </main>
     }
 </div>

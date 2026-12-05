@@ -17,6 +17,8 @@ public class VendaComercial
 {
     public int Id { get; set; }
     public int ClienteId { get; set; }
+    public DateTime? AceiteTermosEmUtc { get; set; }
+    [StringLength(30)] public string? VersaoTermosAceita { get; set; }
     public Cliente Cliente { get; set; } = null!;
     public DateTime Data_Hora { get; set; } = DateTime.UtcNow;
     public StatusVendaComercial Status { get; set; } = StatusVendaComercial.AguardandoPagamento;

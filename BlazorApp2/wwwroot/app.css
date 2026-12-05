@@ -2412,3 +2412,162 @@ pre, code { max-width: 100%; overflow-wrap: anywhere; }
 .infinity-pagination-actions button:disabled{opacity:.35;cursor:not-allowed}
 @keyframes infinity-menu-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:576px){.infinity-table-toolbar{align-items:stretch;padding:11px}.infinity-table-controls{justify-content:space-between}.infinity-page-size{gap:6px}.infinity-export-wrap{width:100%}.infinity-export-button{width:100%;justify-content:center}.infinity-pagination{align-items:flex-start;flex-direction:column}.infinity-pagination-actions{width:100%;justify-content:space-between}}
+
+/* Ajustes de legibilidade para paginação e exportação de tabelas */
+.infinity-table-toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;width:100%;box-sizing:border-box;padding:13px 16px;margin:16px 0 0;border:1px solid var(--bs-border-color);border-radius:14px 14px 0 0;background:var(--bs-tertiary-bg);color:#fff}
+.infinity-table-controls{display:flex;align-items:center;gap:16px;flex-wrap:wrap;min-width:0}
+.infinity-page-size{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:#fff;font-size:.9rem}
+.infinity-page-size select{min-height:36px;max-width:88px;padding:5px 9px;border:1px solid var(--bs-border-color);border-radius:8px;background:var(--bs-body-bg);color:var(--bs-body-color)}
+.infinity-control-caption,.infinity-result-count{color:#fff!important}
+.infinity-export-wrap{position:relative;display:inline-flex;z-index:5;max-width:100%}
+.infinity-export-button{white-space:nowrap}
+.infinity-export-menu{min-width:min(245px,calc(100vw - 36px));max-width:calc(100vw - 36px)}
+.infinity-pagination{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;width:100%;box-sizing:border-box;padding:13px 16px;margin:0 0 18px;border:1px solid var(--bs-border-color);border-top:0;border-radius:0 0 14px 14px;background:var(--bs-tertiary-bg);color:#fff!important}
+.infinity-pagination-summary,.infinity-pagination-actions>span{color:#fff!important;font-size:.9rem;line-height:1.5;overflow-wrap:anywhere}
+.infinity-pagination strong{font-weight:800;color:#fff!important}
+.infinity-pagination-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.infinity-pagination-actions button{display:grid;place-items:center;min-width:36px;min-height:36px;border:1px solid var(--bs-border-color);border-radius:9px;background:var(--bs-body-bg);color:var(--bs-body-color);font-size:1.2rem}
+.infinity-pagination-actions button:disabled{opacity:.4;cursor:not-allowed}
+.btn-voltar-visao{margin-top:1.75rem!important}
+.btn-voltar-crud{margin-top:.5rem!important}
+.container-personalizado-2.placas-nfc-menu{justify-content:center;align-items:stretch;margin-inline:auto}
+.container-personalizado-2.placas-nfc-menu .card-personalizado-3{margin-inline:auto}
+@media(max-width:576px){
+ .infinity-table-toolbar{align-items:stretch;padding:12px;gap:12px}
+ .infinity-table-controls{align-items:flex-start;flex-direction:column;gap:9px}
+ .infinity-export-wrap,.infinity-export-button{width:100%}
+ .infinity-export-menu{left:0;right:auto;width:100%;min-width:0}
+ .infinity-pagination{align-items:stretch;flex-direction:column;padding:12px;gap:11px}
+ .infinity-pagination-summary{display:block;max-width:100%}
+ .infinity-pagination-actions{width:100%;justify-content:space-between}
+ .btn-voltar-visao{margin-top:1.5rem!important}
+}
+
+
+/* Tema escuro Infinity: superficies de dados deixam de herdar o branco do Bootstrap. */
+.table, .table-striped, .table-bordered, .table-responsive,
+.table > :not(caption) > *, .table-striped > tbody > tr:nth-of-type(odd) > *,
+.table-striped > tbody > tr:nth-of-type(even) > * {
+    --bs-table-bg: #073B46;
+    --bs-table-color: #e6f5f7;
+    --bs-table-striped-bg: #08434e;
+    --bs-table-striped-color: #e6f5f7;
+    --bs-table-border-color: rgba(155, 220, 225, .18);
+    background-color: #073B46;
+    color: #e6f5f7;
+}
+.table thead, .table-dark, .table-dark th { background-color: #052F38 !important; color: #9de3df !important; }
+.card, .card-body, .modal-content, .pagination, .dataTables_wrapper,
+.dataTables_length, .dataTables_filter, .dataTables_info, .dataTables_paginate {
+    background-color: #073B46 !important;
+    color: #e6f5f7 !important;
+}
+.dataTables_wrapper .dataTables_length, .dataTables_wrapper .dataTables_filter,
+.dataTables_wrapper .dataTables_info, .dataTables_wrapper .dataTables_paginate { background: transparent !important; }
+input:not([type=checkbox]):not([type=radio]), select, textarea,
+.form-control, .form-select { background-color: #fff !important; color: #18252a !important; }
+.frete-overlay { position: fixed; inset: 0; z-index: 2500; display:flex; align-items:center; justify-content:center; padding:1rem; background:rgba(0,12,17,.78); backdrop-filter:blur(4px); }
+.frete-modal { width:min(100%, 480px); padding:1.4rem; border:1px solid rgba(125,220,220,.28); border-radius:16px; background:#073B46; color:#e6f5f7; box-shadow:0 20px 60px rgba(0,0,0,.45); }
+.frete-modal-header { display:flex; justify-content:space-between; align-items:center; gap:1rem; }
+.frete-modal-header h2 { font-size:1.35rem; color:#a3e5e1; margin:0 0 1rem; }
+.frete-fechar { border:0; background:transparent; color:#fff; font-size:2rem; line-height:1; cursor:pointer; }
+.frete-modal label { display:block; margin:.8rem 0 .35rem; font-weight:600; }
+.frete-modal-actions { display:flex; justify-content:flex-end; gap:.6rem; margin-top:1.2rem; }
+
+
+/* Toolbar de tabelas alinhada ao visual dos cards craft-kpi */
+.infinity-table-toolbar{
+    border:1px solid #244d78 !important;
+    border-radius:16px !important;
+    background:linear-gradient(145deg,#142d49,#0d2036) !important;
+    box-shadow:0 8px 24px #020b16a6 !important;
+    color:#e7f1ff !important;
+}
+.infinity-table-toolbar .infinity-page-size,
+.infinity-table-toolbar .infinity-control-caption,
+.infinity-table-toolbar label{color:#a9bfd6 !important;}
+.infinity-table-toolbar .infinity-page-size select,
+.infinity-table-toolbar input[type=search],
+.infinity-table-toolbar input[type=text]{
+    background:#0c1c2e !important;
+    color:#e7f1ff !important;
+    border-color:#294765 !important;
+}
+.infinity-table-toolbar input::placeholder{color:#a9bfd6 !important;}
+.infinity-table-toolbar .btn{box-shadow:0 5px 15px #020b1666;}
+
+
+/* === Infinity: acabamento visual consistente e legível nas tabelas ===
+   Superfícies de tabela/toolbar/paginação escuras; branco reservado a campos editáveis. */
+.infinity-table-toolbar,
+.infinity-pagination {
+    background: linear-gradient(145deg, #142d49 0%, #0d2036 100%) !important;
+    border-color: #244d78 !important;
+    color: #e7f1ff !important;
+    box-shadow: 0 8px 22px rgba(2, 11, 22, .38) !important;
+}
+.infinity-table-toolbar {
+    border-radius: 16px 16px 0 0 !important;
+}
+.infinity-pagination {
+    border-top: 1px solid #244d78 !important;
+    border-radius: 0 0 16px 16px !important;
+    margin: 0 0 18px !important;
+    min-height: 58px;
+    padding: 13px 16px !important;
+}
+.infinity-pagination-summary,
+.infinity-pagination-actions > span,
+.infinity-pagination strong {
+    color: #e7f1ff !important;
+}
+.infinity-table-toolbar .infinity-page-size,
+.infinity-table-toolbar .infinity-control-caption,
+.infinity-table-toolbar label {
+    color: #c3d6eb !important;
+}
+.infinity-result-count {
+    background: #0b1d31 !important;
+    border: 1px solid #315575 !important;
+    color: #e7f1ff !important;
+    box-shadow: none !important;
+}
+.infinity-pagination-actions button {
+    background: #0b1d31 !important;
+    border: 1px solid #315575 !important;
+    color: #d9eaff !important;
+}
+.infinity-pagination-actions button:not(:disabled):hover {
+    background: #1b4267 !important;
+    border-color: #4b8ac0 !important;
+    color: #fff !important;
+}
+.infinity-pagination-actions button:disabled {
+    background: #10253b !important;
+    color: #8299b1 !important;
+    opacity: .55 !important;
+}
+.infinity-table-toolbar select,
+.infinity-table-toolbar input[type="search"],
+.infinity-table-toolbar input[type="text"],
+.dataTables_wrapper input[type="search"],
+.dataTables_wrapper select,
+.dataTables_length select,
+.dataTables_filter input {
+    background: #fff !important;
+    color: #172b3e !important;
+    border: 1px solid #c6d3df !important;
+}
+.infinity-table-toolbar input::placeholder,
+.dataTables_filter input::placeholder {
+    color: #65788a !important;
+    opacity: 1 !important;
+}
+.table-responsive,
+.infinity-table-toolbar + .table-responsive,
+.infinity-pagination {
+    background-color: #0d2036 !important;
+}
+.table-responsive {
+    border-color: rgba(115, 174, 199, .22) !important;
+}

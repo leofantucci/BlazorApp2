@@ -5,6 +5,8 @@ using Microsoft.AspNetCore.Components;
 using BlazorApp2.Infrastructure;
 using BlazorApp2.Security;
 using TechToysDominio;
+using Repositorio;
+using ConnectionStringResolverRepositorio = Repositorio.ConnectionStringResolver;
 
 namespace BlazorApp2.Tests;
 
@@ -73,6 +75,25 @@ public class SegurancaTests
         Assert.NotNull(autorizacao);
         Assert.Equal("admin, gerente", autorizacao!.Roles);
         Assert.DoesNotContain("funcionario", autorizacao.Roles, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData("/embalagens", "admin, gerente, funcionario")]
+    [InlineData("/vendas", "admin, gerente, funcionario")]
+    [InlineData("/produtos", "admin, gerente, funcionario")]
+    [InlineData("/materias-primas", "admin, gerente, funcionario")]
+    [InlineData("/produtos-comerciais", "admin, gerente")]
+    [InlineData("/fornecedores", "admin, gerente, funcionario")]
+    [InlineData("/vendas-comerciais", "admin, gerente")]
+    [InlineData("/impressoras", "admin, gerente, funcionario")]
+    [InlineData("/clientes", "admin, gerente, funcionario")]
+    public void PaginasDeConsulta_DevemTerPapelExplicito(string rota, string papeis)
+    {
+        var tipo = ComponentesComRota().Single(x => x.Rota == rota).Tipo;
+        var autorizacao = AutorizacaoPorPapel(tipo);
+
+        Assert.NotNull(autorizacao);
+        Assert.Equal(papeis, autorizacao!.Roles);
     }
 
     [Theory]
@@ -155,7 +176,7 @@ public class SegurancaTests
     [Fact]
     public void ConversorDeConnectionString_DeveAceitarUriDoNeon()
     {
-        var resultado = ConnectionStringResolver.Resolve(
+        var resultado = ConnectionStringResolverRepositorio.Resolve(
             "postgresql://usuario:senha%40teste@host.neon.tech:5432/neondb?sslmode=require",
             null);
 
@@ -172,7 +193,7 @@ public class SegurancaTests
     {
         const string connectionString = "Host=localhost;Database=teste;Username=teste;Password=teste";
 
-        var resultado = ConnectionStringResolver.Resolve(null, connectionString);
+        var resultado = ConnectionStringResolverRepositorio.Resolve(null, connectionString);
 
         Assert.Equal(connectionString, resultado);
     }
@@ -180,8 +201,19 @@ public class SegurancaTests
     [Fact]
     public void ConversorDeConnectionString_DeveRetornarNuloSemConfiguracao()
     {
-        var resultado = ConnectionStringResolver.Resolve(null, null);
+        var resultado = ConnectionStringResolverRepositorio.Resolve(null, null);
 
         Assert.Null(resultado);
     }
+    [Fact]
+    public void ConversorDeConnectionString_DeveExigirTlsQuandoSolicitado()
+    {
+        const string connectionString = "Host=localhost;Database=teste;Username=teste;Password=teste;SSL Mode=Disable";
+
+        var resultado = ConnectionStringResolverRepositorio.Resolve(null, connectionString, requireSsl: true);
+
+        Assert.NotNull(resultado);
+        Assert.Contains("SSL Mode=Require", resultado, StringComparison.OrdinalIgnoreCase);
+    }
+
 }
