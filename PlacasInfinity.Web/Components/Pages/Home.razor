@@ -86,7 +86,7 @@
                     <article class="product-card" @key="produto.Id">
                         @if (!string.IsNullOrWhiteSpace(produto.Foto))
                         {
-                            <img src="@produto.Foto" alt="@produto.Nome" loading="lazy" />
+                            <img src="@produto.Foto" alt="@produto.Nome" loading="lazy" onerror="this.onerror=null;this.src='/Media/placaAproxime.webp';" />
                         }
                         else
                         {
