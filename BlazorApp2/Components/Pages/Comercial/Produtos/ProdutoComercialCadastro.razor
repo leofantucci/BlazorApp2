@@ -36,17 +36,19 @@
                     <label class="form-label" for="produtoDescricao">Descrição</label>
                     <InputTextArea id="produtoDescricao" class="form-control" @bind-Value="_form.Descricao" />
                 </div>
+                <div class="col-12">
+                    <label class="form-label" for="produtoFoto">Link da imagem (URL)</label>
+                    <InputText id="produtoFoto" class="form-control" type="url" placeholder="https://exemplo.com/imagem.jpg" @bind-Value="_form.Foto" />
+                    <div class="form-text">Cole um link direto e público da imagem (HTTPS recomendado). Não é necessário fazer upload.</div>
+                </div>
                 <div class="col-12 form-check ms-2">
                     <InputCheckbox id="produtoDisponivel" class="form-check-input" @bind-Value="_form.Disponivel" />
                     <label class="form-check-label" for="produtoDisponivel">Publicar na loja Placas Infinity</label>
                 </div>
             </div>
-            <div class="alert alert-info mt-3 mb-0">
-                <strong>Foto do produto:</strong> após cadastrar, você poderá enviar a imagem na edição.
-                O sistema aceita exclusivamente arquivos <strong>WEBP (.webp)</strong>.
-            </div>
+
             <div class="d-flex flex-wrap gap-2 mt-3">
-                <button class="btn btn-primary" type="submit" disabled="@_salvando">@(_salvando ? "Salvando..." : "Cadastrar e adicionar foto")</button>
+                <button class="btn btn-primary" type="submit" disabled="@_salvando">@(_salvando ? "Salvando..." : "Cadastrar produto")</button>
                 <a class="btn btn-secondary" href="/produtos-comerciais/visualizar">Cancelar</a>
             </div>
         </EditForm>
@@ -59,6 +61,7 @@
         [Required, StringLength(100)] public string Nome { get; set; } = "";
         [Range(0.01, 99999999, ErrorMessage = "O preço deve ser igual ou superior a R$ 0,01.")] public decimal Preco { get; set; }
         [StringLength(2000)] public string? Descricao { get; set; }
+        [StringLength(500), Url(ErrorMessage = "Informe um link válido para a imagem.")] public string? Foto { get; set; }
         public int? ProdutoBaseId { get; set; }
         public bool Disponivel { get; set; } = true;
     }
@@ -89,7 +92,7 @@
             {
                 Nome = _form.Nome.Trim(),
                 Preco = _form.Preco,
-                Foto = string.Empty,
+                Foto = _form.Foto?.Trim() ?? string.Empty,
                 Descricao = _form.Descricao?.Trim(),
                 ProdutoBaseId = _form.ProdutoBaseId,
                 Disponivel = _form.Disponivel,

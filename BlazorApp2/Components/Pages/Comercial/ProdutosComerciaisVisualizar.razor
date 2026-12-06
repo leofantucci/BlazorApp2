@@ -26,9 +26,9 @@
             {
                 <tr @key="produto.Id">
                     <td style="width:88px">
-                        @if (!string.IsNullOrWhiteSpace(produto.Foto) && produto.Foto.StartsWith("/uploads/produtos/", StringComparison.Ordinal) && produto.Foto.EndsWith(".webp", StringComparison.OrdinalIgnoreCase))
+                        @if (!string.IsNullOrWhiteSpace(produto.Foto))
                         {
-                            <img src="@produto.Foto" alt="Foto de @produto.Nome" loading="lazy" class="rounded border" style="width:64px;height:64px;object-fit:cover" />
+                            <img src="@produto.Foto" alt="Foto de @produto.Nome" loading="lazy" class="rounded border" style="width:64px;height:64px;object-fit:cover" onerror="this.style.display='none'" />
                         }
                         else { <span class="small text-muted">Sem foto</span> }
                     </td>
