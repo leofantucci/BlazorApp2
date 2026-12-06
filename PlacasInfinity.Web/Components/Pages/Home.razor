@@ -84,7 +84,7 @@
                 @foreach (var produto in _produtos)
                 {
                     <article class="product-card" @key="produto.Id">
-                        <img src="@(string.IsNullOrWhiteSpace(produto.Foto) ? "/Media/placaAproxime.webp" : produto.Foto)"
+                        <img src="@(produto.Foto)"
                              alt="@produto.Nome" loading="lazy" data-image-fallback="/Media/placaAproxime.webp" />
                         <div class="product-card-content">
                             <h3>@produto.Nome</h3>
