@@ -76,8 +76,8 @@
                 @foreach (var item in _itens)
                 {
                     <div class="summary-product" @key="item.Produto.Id">
-                        @if (!string.IsNullOrWhiteSpace(item.Produto.Foto)) { <img src="@item.Produto.Foto" alt="@item.Produto.Nome" /> }
-                        else { <div class="summary-placeholder">∞</div> }
+                        <img src="@(string.IsNullOrWhiteSpace(item.Produto.Foto) ? "/Media/placaAproxime.webp" : item.Produto.Foto)"
+                             alt="@item.Produto.Nome" data-image-fallback="/Media/placaAproxime.webp" />
                         <div><strong>@item.Produto.Nome</strong><span>Qtd. @item.Quantidade × @item.Produto.Preco.ToString("C2", new System.Globalization.CultureInfo("pt-BR"))</span><span>@((item.Produto.Preco * item.Quantidade).ToString("C2", new System.Globalization.CultureInfo("pt-BR")))</span></div>
                     </div>
                 }

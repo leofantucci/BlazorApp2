@@ -172,3 +172,17 @@ O serviço Render Free pode dormir após inatividade e causar demora no primeiro
 5. Consulte o histórico na mesma tela. A lista de Produtos da Loja também exibe o saldo.
 
 Importante: o saldo manual não é ainda uma reserva transacional para compras simultâneas. Até implementar e testar reserva/baixa automática, acompanhe o estoque manualmente e não anuncie disponibilidade automática baseada nesse saldo.
+
+
+### Fotos dos produtos entre Gestão Infinity e Placas Infinity
+
+Os dois serviços precisam apontar para o mesmo armazenamento de fotos. Como discos persistentes do Render não são compartilhados entre serviços independentes, a configuração recomendada para esta versão é a loja buscar as imagens pelo endereço público do serviço Gestão Infinity.
+
+- **Gestão Infinity:** configure `PRODUCT_IMAGES_PATH` para um diretório dentro do disco persistente montado no serviço (por exemplo, `/var/data/uploads/produtos`). O diretório deve ser o mesmo usado pelo upload de fotos.
+- **PlacasInfinity.Web:** configure `PRODUCT_IMAGES_BASE_URL` com a URL pública HTTPS do serviço Gestão Infinity, sem barra no final (por exemplo, `https://gestao-seu-servico.onrender.com`).
+- Se a loja também tiver um diretório local persistente com as mesmas imagens, pode configurar `PRODUCT_IMAGES_PATH` nela; esse arquivo local tem prioridade sobre a busca remota.
+- Não configure `PRODUCT_IMAGES_BASE_URL` com URL de visitante ou domínio da própria loja: deve ser a URL base pública do serviço que serve `/uploads/produtos/`.
+
+A loja expõe as fotos em seu próprio domínio por `/uploads/produtos/{arquivo}.webp`, validando o nome, o MIME e a assinatura WEBP antes de responder. Assim, o navegador não precisa acessar um domínio externo e a CSP continua restrita a `default-src 'self'`. O JavaScript de fallback também é carregado como arquivo local, sem `onerror` inline.
+
+**Atenção:** sem `PRODUCT_IMAGES_BASE_URL` na loja (ou sem um `PRODUCT_IMAGES_PATH` local contendo as mesmas imagens), fotos já enviadas no painel não poderão ser recuperadas pela loja. A imagem padrão `placaAproxime.webp` será exibida no lugar.

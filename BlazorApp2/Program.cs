@@ -6,6 +6,8 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.Http.Features;
+using Microsoft.Extensions.FileProviders;
 using System.Threading.RateLimiting;
 using System.Net;
 using Repositorio;
@@ -53,6 +55,7 @@ builder.Services.AddDbContextFactory<MyDBContext>((sp, options) =>
 
 builder.Services.AddScoped<RepositorioTechToys>();
 builder.Services.AddScoped<CadastroService>();
+builder.Services.AddScoped<ProdutoComercialFotoService>();
 
 // 3. Autenticação e Autorização com Cookies
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
@@ -117,6 +120,16 @@ builder.Services.AddRateLimiter(options =>
                 QueueLimit = 0,
                 AutoReplenishment = true
             }));
+    options.AddPolicy("upload-fotos", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.User.Identity?.Name ?? httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 8,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
 });
 
 // Cabeçalhos encaminhados só são aceitos quando enviados por proxy explicitamente confiável.
@@ -168,6 +181,20 @@ if (!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseStaticFiles();
+
+// Opcional: diretório persistente (ex.: disco persistente do Render).
+// Sem configuração, as imagens ficam em wwwroot/uploads/produtos.
+var diretorioFotosConfigurado = builder.Configuration["PRODUCT_IMAGES_PATH"];
+if (!string.IsNullOrWhiteSpace(diretorioFotosConfigurado))
+{
+    var diretorioFotos = Path.GetFullPath(diretorioFotosConfigurado);
+    Directory.CreateDirectory(diretorioFotos);
+    app.UseStaticFiles(new StaticFileOptions
+    {
+        FileProvider = new PhysicalFileProvider(diretorioFotos),
+        RequestPath = "/uploads/produtos"
+    });
+}
 
 // 5. Middlewares de Segurança
 app.Use(async (context, next) =>
@@ -261,6 +288,56 @@ app.MapPost("/api/auth/logout", async (HttpContext context, IAntiforgery antifor
     await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
     context.Response.Redirect("/login");
 });
+
+// Upload de fotos comerciais: somente admin/gerente, POST + antiforgery,
+// limite de requisições e validação/decodificação real do WEBP no serviço.
+app.MapPost("/api/produtos-comerciais/{id:int}/foto",
+    async (int id, HttpContext http, ProdutoComercialFotoService fotos, IAntiforgery antiforgery, CancellationToken ct) =>
+    {
+        var limite = http.Features.Get<IHttpMaxRequestBodySizeFeature>();
+        if (limite is { IsReadOnly: false }) limite.MaxRequestBodySize = 6 * 1024 * 1024;
+        if (http.Request.ContentLength is > 6 * 1024 * 1024)
+            return Results.Redirect($"/produtos-comerciais/editar/{id}?fotoErro={Uri.EscapeDataString("A imagem deve ter no máximo 5 MB.")}");
+
+        try
+        {
+            await antiforgery.ValidateRequestAsync(http);
+            if (!http.Request.HasFormContentType)
+                return Results.Redirect($"/produtos-comerciais/editar/{id}?fotoErro={Uri.EscapeDataString("Envie o arquivo pelo formulário de foto WEBP.")}");
+
+            var form = await http.Request.ReadFormAsync(ct);
+            var arquivo = form.Files.GetFile("foto");
+            var resultado = await fotos.SalvarAsync(id, arquivo, ct);
+            return Results.Redirect($"/produtos-comerciais/editar/{id}?{(resultado.Sucesso ? "fotoOk=" : "fotoErro=")}{Uri.EscapeDataString(resultado.Mensagem)}");
+        }
+        catch (AntiforgeryValidationException)
+        {
+            return Results.BadRequest("Solicitação inválida. Atualize a página e tente novamente.");
+        }
+        catch (BadHttpRequestException)
+        {
+            return Results.BadRequest("Arquivo inválido ou maior que o limite permitido.");
+        }
+    })
+    .RequireAuthorization(policy => policy.RequireRole("admin", "gerente"))
+    .RequireRateLimiting("upload-fotos");
+
+app.MapPost("/api/produtos-comerciais/{id:int}/foto/remover",
+    async (int id, HttpContext http, ProdutoComercialFotoService fotos, IAntiforgery antiforgery, CancellationToken ct) =>
+    {
+        try
+        {
+            await antiforgery.ValidateRequestAsync(http);
+            var resultado = await fotos.RemoverAsync(id, ct);
+            return Results.Redirect($"/produtos-comerciais/editar/{id}?{(resultado.Sucesso ? "fotoOk=" : "fotoErro=")}{Uri.EscapeDataString(resultado.Mensagem)}");
+        }
+        catch (AntiforgeryValidationException)
+        {
+            return Results.BadRequest("Solicitação inválida. Atualize a página e tente novamente.");
+        }
+    })
+    .RequireAuthorization(policy => policy.RequireRole("admin", "gerente"))
+    .RequireRateLimiting("upload-fotos");
 
 // Health check público para o Render e para monitoramento.
 app.MapGet("/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous();

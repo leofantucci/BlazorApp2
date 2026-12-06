@@ -116,6 +116,11 @@ builder.Services.Configure<LojaOptions>(
     builder.Configuration.GetSection("Loja"));
 
 builder.Services.AddHttpClient<AsaasService>();
+builder.Services.AddHttpClient("ProductImages", client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(15);
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("PlacasInfinity-ImageProxy/1.0");
+});
 builder.Services.AddScoped<AsaasWebhookService>();
 // O key ring é compartilhado pelo PostgreSQL/Neon, sem depender de disco persistente.
 var dataProtectionRepository = new PostgresXmlRepository(connectionString);
@@ -307,6 +312,79 @@ if (app.Environment.IsDevelopment())
             });
         });
 }
+
+// Fotos de produtos: o painel de gestão e a loja são serviços separados no Render.
+// A loja pode servir um diretório local persistente (PRODUCT_IMAGES_PATH) ou buscar
+// somente arquivos WEBP do serviço de gestão (PRODUCT_IMAGES_BASE_URL).
+app.MapGet("/uploads/produtos/{fileName}", async (
+    string fileName,
+    HttpContext http,
+    IHttpClientFactory clients,
+    IWebHostEnvironment environment,
+    IConfiguration configuration,
+    ILogger<Program> logger,
+    CancellationToken ct) =>
+{
+    if (string.IsNullOrWhiteSpace(fileName) ||
+        fileName != Path.GetFileName(fileName) ||
+        !System.Text.RegularExpressions.Regex.IsMatch(fileName, @"^produto-[0-9]+-[a-fA-F0-9]{32}\.webp$"))
+        return Results.NotFound();
+
+    var configuredPath = configuration["PRODUCT_IMAGES_PATH"];
+    var imageDirectory = !string.IsNullOrWhiteSpace(configuredPath)
+        ? Path.GetFullPath(configuredPath)
+        : Path.Combine(environment.WebRootPath ?? Path.Combine(environment.ContentRootPath, "wwwroot"), "uploads", "produtos");
+    var localFile = Path.Combine(imageDirectory, fileName);
+    if (File.Exists(localFile))
+    {
+        http.Response.Headers.CacheControl = "public,max-age=86400";
+        return Results.File(localFile, "image/webp");
+    }
+
+    var baseUrl = configuration["PRODUCT_IMAGES_BASE_URL"];
+    if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out var baseUri) ||
+        (baseUri.Scheme != Uri.UriSchemeHttps && !environment.IsDevelopment()))
+        return Results.NotFound();
+
+    try
+    {
+        var source = new Uri(baseUri.ToString().TrimEnd('/') + "/uploads/produtos/" + Uri.EscapeDataString(fileName));
+        using var response = await clients.CreateClient("ProductImages").GetAsync(source, HttpCompletionOption.ResponseHeadersRead, ct);
+        if (!response.IsSuccessStatusCode ||
+            response.Content.Headers.ContentLength is > 5 * 1024 * 1024 ||
+            response.Content.Headers.ContentType?.MediaType is not "image/webp")
+            return Results.NotFound();
+
+        await using var input = await response.Content.ReadAsStreamAsync(ct);
+        await using var output = new MemoryStream();
+        var buffer = new byte[81920];
+        int read;
+        while ((read = await input.ReadAsync(buffer.AsMemory(), ct)) > 0)
+        {
+            if (output.Length + read > 5 * 1024 * 1024)
+                return Results.NotFound();
+            await output.WriteAsync(buffer.AsMemory(0, read), ct);
+        }
+
+        var bytes = output.ToArray();
+        if (bytes.Length < 20 ||
+            !bytes.AsSpan(0, 4).SequenceEqual("RIFF"u8) ||
+            !bytes.AsSpan(8, 4).SequenceEqual("WEBP"u8))
+            return Results.NotFound();
+
+        http.Response.Headers.CacheControl = "public,max-age=86400";
+        return Results.File(bytes, "image/webp");
+    }
+    catch (OperationCanceledException) when (ct.IsCancellationRequested)
+    {
+        throw;
+    }
+    catch (Exception ex)
+    {
+        logger.LogWarning(ex, "Não foi possível obter a foto pública do produto {FileName}.", fileName);
+        return Results.NotFound();
+    }
+}).AllowAnonymous();
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous();
 

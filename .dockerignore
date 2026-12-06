@@ -25,3 +25,5 @@ LICENSE
 README.md
 **/appsettings.Development.json
 .env.example
+
+**/sixlabors.lic
