@@ -1,0 +1,348 @@
+@page "/vendas-comerciais/visualizar"
+@page "/painel-de-controle"
+@rendermode InteractiveServer
+@attribute [Authorize(Roles = "admin, gerente")]
+@implements IAsyncDisposable
+@using TechToysDominio
+@using Repositorio
+@using Microsoft.EntityFrameworkCore
+@inject IDbContextFactory<MyDBContext> ContextFactory
+@inject ILogger<VendasComerciaisVisualizar> Logger
+
+<PageTitle>Painel de controle - E-commerce Infinity</PageTitle>
+<div class="centralizado commerce-dashboard">
+    <div class="faixaNinja corSecundaria"><p>Painel de controle - Placas Infinity</p></div>
+    <div class="commerce-dashboard-actions d-flex flex-wrap gap-2 my-3 align-items-center justify-content-center">
+        <a class="btn btn-outline-primary" href="/produtos-comerciais/visualizar">Gerenciar produtos</a>
+        <a class="btn btn-outline-secondary" href="/ecommerce">Voltar ao e-commerce</a>
+        <button class="btn btn-outline-success" @onclick="AtualizarManualmenteAsync" disabled="@_carregando">
+            <span class="@( _carregando ? "spinner-border spinner-border-sm me-1" : "")"></span>
+            Atualizar agora
+        </button>
+        <small class="text-muted ms-auto">Atualização automática a cada 5 segundos · Última atualização: @_ultimaAtualizacao.ToLocalTime().ToString("HH:mm:ss")</small>
+    </div>
+
+    <div class="row g-3 mb-3 justify-content-center">
+        @foreach (var status in _statusCards)
+        {
+            var quantidade = _vendas.Count(v => v.Status == status.Status);
+            <div class="col-6 col-md-4 col-xl-3" @key="status.Status">
+                <div class="card p-3 h-100 shadow-sm border-start border-4 @status.Cor">
+                    <small class="text-muted">@status.Titulo</small>
+                    <h3 class="mb-0">@quantidade</h3>
+                    <small class="text-muted">pedido(s)</small>
+                </div>
+            </div>
+        }
+        <div class="col-6 col-md-4 col-xl-3">
+            <div class="card p-3 h-100 shadow-sm">
+                <small class="text-muted">Pedidos recebidos</small>
+                <h3 class="mb-0">@_vendas.Count</h3>
+                <small class="text-muted">todos os status</small>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl-3">
+            <div class="card p-3 h-100 shadow-sm">
+                <small class="text-muted">Total em pedidos não cancelados</small>
+                <h3 class="mb-0">@_vendas.Where(v => v.Status != StatusVendaComercial.Cancelado).Sum(v => v.Total).ToString("C2", new System.Globalization.CultureInfo("pt-BR"))</h3>
+            </div>
+        </div>
+    </div>
+
+
+    <section class="row g-3 mb-4 mt-1 justify-content-center commerce-section">
+        <div class="col-12"><h5 class="mb-0">Desempenho de vendas</h5><small class="text-muted">Indicadores calculados com base nos pedidos não cancelados.</small></div>
+        @foreach (var periodo in new[] { ("Hoje", InicioHoje), ("Esta semana", InicioSemana), ("Este mês", InicioMes) })
+        {
+            var pedidosPeriodo = _vendas.Where(v => v.Data_Hora.ToLocalTime() >= periodo.Item2 && v.Status != StatusVendaComercial.Cancelado).ToList();
+            <div class="col-12 col-md-4">
+                <div class="card p-3 h-100 shadow-sm">
+                    <small class="text-muted">@periodo.Item1</small>
+                    <h4 class="mb-1">@pedidosPeriodo.Sum(v => v.Total).ToString("C2", _br)</h4>
+                    <div class="d-flex justify-content-between small text-muted"><span>@pedidosPeriodo.Count pedido(s)</span><span>Líquido estimado: @ValorLiquido(pedidosPeriodo).ToString("C2", _br)</span></div>
+                </div>
+            </div>
+        }
+    </section>
+    <section class="card p-3 mb-4 shadow-sm commerce-panel">
+        <div class="d-flex justify-content-between flex-wrap gap-2"><h5>Faturamento diário</h5><small class="text-muted">Últimos 7 dias · bruto</small></div>
+        <div class="d-flex align-items-end gap-2" style="height:150px">
+            @foreach (var dia in UltimosSeteDias)
+            {
+                var valor = _vendas.Where(v => v.Data_Hora.ToLocalTime().Date == dia.Date && v.Status != StatusVendaComercial.Cancelado).Sum(v => v.Total);
+                var maximo = Math.Max(1m, UltimosSeteDias.Max(d => _vendas.Where(v => v.Data_Hora.ToLocalTime().Date == d.Date && v.Status != StatusVendaComercial.Cancelado).Sum(v => v.Total)));
+                var alturaBarra = Math.Max(4, (double)(valor / maximo * 110));
+                <div class="flex-fill text-center" title="@valor.ToString("C2", _br)" style="min-width:0">
+                    <div class="bg-primary rounded-top mx-auto" style="height:@(alturaBarra)px;max-width:42px"></div>
+                    <small class="text-muted">@dia.ToString("dd/MM")</small>
+                </div>
+            }
+        </div>
+    </section>
+    <section class="card p-3 mb-4 shadow-sm commerce-panel">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div><h5 class="mb-1">Alertas de estoque</h5><small class="text-muted">Itens com quantidade igual ou inferior a 5 unidades</small></div>
+            <span class="badge @(_estoquesBaixos.Count > 0 ? "bg-warning text-dark" : "bg-success")">@_estoquesBaixos.Count alerta(s)</span>
+        </div>
+        @if (_estoquesBaixos.Count == 0) { <p class="text-muted mt-2 mb-0">Nenhum item com estoque baixo no limite configurado.</p> }
+        else
+        {
+            @foreach (var estoque in _estoquesBaixos.Take(8))
+            {
+                <div class="d-flex justify-content-between border-bottom py-2"><span>@estoque.TipoItem · #@estoque.ItemId</span><strong class="text-warning">@estoque.Quantidade.ToString("N2") @estoque.Unidade_Medida</strong></div>
+            }
+            <a class="btn btn-sm btn-outline-primary mt-3 align-self-start" href="/estoque/visualizar">Abrir estoque</a>
+        }
+    </section>
+    <section class="card p-3 mb-4 shadow-sm commerce-panel">
+        <h5>Produtos mais vendidos</h5>
+        @if (ProdutosMaisVendidos.Count == 0) { <p class="text-muted mb-0">Ainda não há itens vendidos.</p> }
+        else
+        {
+            @foreach (var produto in ProdutosMaisVendidos)
+            {
+                <div class="d-flex justify-content-between align-items-center border-bottom py-2 gap-2"><span>@produto.Nome</span><strong>@produto.Quantidade un.</strong></div>
+            }
+        }
+    </section>
+
+    @if (!string.IsNullOrWhiteSpace(_mensagem)) { <div class="alert alert-info mt-3">@_mensagem</div> }
+    @if (_vendas.Count == 0)
+    {
+        <p class="texto-padrao-1 mt-3">Nenhum pedido recebido pela loja.</p>
+    }
+    else
+    {
+        <div class="table-responsive mt-3"><table class="table table-striped table-bordered align-middle">
+            <thead class="table-dark"><tr><th>Nº / Itens</th><th>Cliente / Entrega</th><th>Data</th><th>Total</th><th>Status do pedido</th><th>Histórico</th><th>Pagamento</th><th>Atualizar</th></tr></thead>
+            <tbody>
+            @foreach (var venda in _vendas)
+            {
+                <tr @key="venda.Id">
+                    <td>
+                        @if (venda.Status == StatusVendaComercial.Pago || venda.Status == StatusVendaComercial.EmProducao)
+                        {
+                            <a href="/ecommerce/producao/@venda.Id" class="fw-semibold">#@venda.Id · Abrir craft</a>
+                        }
+                        else { <strong>#@venda.Id</strong> }
+                        <br /><small>@venda.ItensVenda.Sum(i => i.Quantidade) item(ns)</small>
+                        <details class="small"><summary>Produtos</summary>@foreach (var item in venda.ItensVenda) { <div>@item.Quantidade x @item.ProdutoComercial.Nome</div> }</details></td>
+                    <td>@venda.Cliente.Nome<br /><small>@venda.Cliente.Email · @venda.Cliente.Telefone</small><br /><small>@venda.EnderecoEntrega, @venda.CidadeEntrega/@venda.EstadoEntrega · CEP @venda.CEPEntrega</small>@if (!string.IsNullOrWhiteSpace(venda.Observacoes)) { <details class="small"><summary>Observações</summary>@venda.Observacoes</details> }</td>
+                    <td>@venda.Data_Hora.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                    <td>@venda.Total.ToString("C2", new System.Globalization.CultureInfo("pt-BR"))</td>
+                    <td><span class="badge @ClasseStatus(venda.Status)">@TextoStatus(venda.Status)</span></td>
+                    <td>
+                        <details><summary>Ver alterações (@venda.Historico.Count)</summary>
+                            @foreach (var evento in venda.Historico.OrderByDescending(h => h.DataHoraUtc))
+                            {
+                                <div class="small mb-2"><strong>@TextoStatus(evento.Status)</strong><br />@evento.DataHoraUtc.ToLocalTime().ToString("dd/MM/yyyy HH:mm")<br />@evento.Observacao</div>
+                            }
+                        </details>
+                    </td>
+                    <td>
+                        @foreach (var pagamento in venda.Pagamentos)
+                        {
+                            <div>@pagamento.Status</div>
+                            @if (pagamento.Status == StatusPagamento.Pendente)
+                            {
+                                <button class="btn btn-sm btn-outline-success mt-1" @onclick="() => ConfirmarPagamentoManualAsync(venda.Id, pagamento.Id)">Confirmar manualmente</button>
+                            }
+                        }
+                    </td>
+                    <td>
+                        <select class="form-select form-select-sm" value="@((int)venda.Status)" @onchange="e => AlterarStatusAsync(venda.Id, e.Value?.ToString())">
+                            @foreach (var status in Enum.GetValues<StatusVendaComercial>())
+                            {
+                                <option value="@((int)status)">@TextoStatus(status)</option>
+                            }
+                        </select>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table></div>
+    }
+</div>
+
+@code {
+    private sealed record StatusCard(StatusVendaComercial Status, string Titulo, string Cor);
+    private readonly StatusCard[] _statusCards =
+    [
+        new(StatusVendaComercial.AguardandoPagamento, "Aguardando pagamento", "border-warning"),
+        new(StatusVendaComercial.Pago, "Pago", "border-success"),
+        new(StatusVendaComercial.EmProducao, "Em produção", "border-info"),
+        new(StatusVendaComercial.Pronto, "Pronto", "border-primary"),
+        new(StatusVendaComercial.Enviado, "Enviado", "border-secondary"),
+        new(StatusVendaComercial.Recebido, "Recebido", "border-success"),
+        new(StatusVendaComercial.Cancelado, "Cancelado", "border-danger")
+    ];
+
+    private List<VendaComercial> _vendas = new();
+    private List<Estoque> _estoquesBaixos = new();
+    private string? _mensagem;
+    private bool _carregando;
+    private DateTime _ultimaAtualizacao = DateTime.UtcNow;
+    private readonly CancellationTokenSource _pollingCts = new();
+
+    private readonly System.Globalization.CultureInfo _br = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
+    private DateTime InicioHoje => DateTime.Today;
+    private DateTime InicioSemana => DateTime.Today.AddDays(-(((int)DateTime.Today.DayOfWeek + 6) % 7));
+    private DateTime InicioMes => new(DateTime.Today.Year, DateTime.Today.Month, 1);
+    private List<DateTime> UltimosSeteDias => Enumerable.Range(0, 7).Select(i => DateTime.Today.AddDays(i - 6)).ToList();
+    private decimal ValorLiquido(IEnumerable<VendaComercial> pedidos) => pedidos.Sum(v => v.Total) - (decimal)pedidos.Sum(v => v.Calcular_Custo_Producao());
+    private List<(string Nome, int Quantidade)> ProdutosMaisVendidos => _vendas
+        .Where(v => v.Status != StatusVendaComercial.Cancelado)
+        .SelectMany(v => v.ItensVenda)
+        .GroupBy(i => i.ProdutoComercial?.Nome ?? "Produto")
+        .Select(g => (Nome: g.Key, Quantidade: g.Sum(i => i.Quantidade)))
+        .OrderByDescending(x => x.Quantidade).Take(5).ToList();
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CarregarAsync();
+        _ = MonitorarAtualizacoesAsync(_pollingCts.Token);
+    }
+
+    private async Task MonitorarAtualizacoesAsync(CancellationToken ct)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(5));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(ct))
+            {
+                await InvokeAsync(async () =>
+                {
+                    await CarregarAsync();
+                    StateHasChanged();
+                });
+            }
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Falha na atualização automática do painel de vendas comerciais.");
+        }
+    }
+
+    private async Task AtualizarManualmenteAsync() => await CarregarAsync();
+
+    private async Task CarregarAsync()
+    {
+        if (_carregando) return;
+        _carregando = true;
+        try
+        {
+            await using var db = await ContextFactory.CreateDbContextAsync();
+            _estoquesBaixos = await db.Estoque.AsNoTracking()
+                .Where(e => e.Quantidade <= 5).OrderBy(e => e.Quantidade).ToListAsync();
+            _vendas = await db.VendaComercial.AsNoTracking()
+                .Include(v => v.Cliente)
+                .Include(v => v.ItensVenda).ThenInclude(i => i.ProdutoComercial).ThenInclude(p => p!.ProdutoBase)
+                    .ThenInclude(p => p!.Composicao).ThenInclude(c => c.Peca).ThenInclude(p => p!.MateriasPrimas).ThenInclude(m => m.MateriaPrima)
+                .Include(v => v.ItensVenda).ThenInclude(i => i.ProdutoComercial).ThenInclude(p => p!.ProdutoBase)
+                    .ThenInclude(p => p!.Composicao).ThenInclude(c => c.Peca).ThenInclude(p => p!.Impressora)
+                .Include(v => v.ItensVenda).ThenInclude(i => i.ProdutoComercial).ThenInclude(p => p!.ProdutoBase)
+                    .ThenInclude(p => p!.Composicao).ThenInclude(c => c.Peca).ThenInclude(p => p!.Materia_Prima)
+                .Include(v => v.ItensVenda).ThenInclude(i => i.ProdutoComercial).ThenInclude(p => p!.ProdutoBase)
+                    .ThenInclude(p => p!.Impressora)
+                .Include(v => v.ItensVenda).ThenInclude(i => i.ProdutoComercial).ThenInclude(p => p!.ProdutoBase)
+                    .ThenInclude(p => p!.Materia_Prima)
+                .Include(v => v.Pagamentos)
+                .Include(v => v.Historico)
+                .OrderByDescending(v => v.Data_Hora).ToListAsync();
+            _ultimaAtualizacao = DateTime.UtcNow;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Não foi possível atualizar o painel de vendas comerciais.");
+            _mensagem = "Não foi possível atualizar os pedidos agora. A próxima atualização automática tentará novamente.";
+        }
+        finally { _carregando = false; }
+    }
+
+    private async Task ConfirmarPagamentoManualAsync(int vendaId, int pagamentoId)
+    {
+        await using var db = await ContextFactory.CreateDbContextAsync();
+        var venda = await db.VendaComercial.Include(v => v.Pagamentos).Include(v => v.Historico).FirstOrDefaultAsync(v => v.Id == vendaId);
+        if (venda is null) return;
+        var pagamento = venda.Pagamentos.FirstOrDefault(p => p.Id == pagamentoId);
+        if (pagamento is null || pagamento.Status != StatusPagamento.Pendente) return;
+        pagamento.Status = StatusPagamento.Aprovado;
+        pagamento.Metodo = "Confirmação manual";
+        pagamento.Provedor = "Gestão Infinity";
+        pagamento.DataConfirmacaoUtc = DateTime.UtcNow;
+        venda.Status = StatusVendaComercial.Pago;
+        venda.Historico.Add(new ControleComercial
+        {
+            Status = StatusVendaComercial.Pago,
+            DataHoraUtc = DateTime.UtcNow,
+            Observacao = "Pagamento confirmado manualmente pela equipe administrativa."
+        });
+        await db.SaveChangesAsync();
+        _mensagem = $"Pagamento do pedido #{vendaId} marcado como aprovado manualmente.";
+        await CarregarAsync();
+    }
+
+    private async Task AlterarStatusAsync(int vendaId, string? valor)
+    {
+        if (!int.TryParse(valor, out var numero) || !Enum.IsDefined(typeof(StatusVendaComercial), numero)) return;
+        await using var db = await ContextFactory.CreateDbContextAsync();
+        var venda = await db.VendaComercial.Include(v => v.Historico).FirstOrDefaultAsync(v => v.Id == vendaId);
+        if (venda is null) return;
+        var novoStatus = (StatusVendaComercial)numero;
+        if (venda.Status == novoStatus) return;
+        venda.Status = novoStatus;
+        venda.Historico.Add(new ControleComercial
+        {
+            Status = novoStatus,
+            DataHoraUtc = DateTime.UtcNow,
+            Observacao = "Status atualizado pela administração do Gestão Infinity."
+        });
+        await db.SaveChangesAsync();
+        _mensagem = $"Pedido #{vendaId} atualizado para {TextoStatus(novoStatus)}.";
+        await CarregarAsync();
+    }
+
+    private static string TextoStatus(StatusVendaComercial status) => status switch
+    {
+        StatusVendaComercial.AguardandoPagamento => "Aguardando pagamento",
+        StatusVendaComercial.Pago => "Pago",
+        StatusVendaComercial.EmProducao => "Em produção",
+        StatusVendaComercial.Pronto => "Pronto",
+        StatusVendaComercial.Enviado => "Enviado",
+        StatusVendaComercial.Recebido => "Recebido",
+        StatusVendaComercial.Cancelado => "Cancelado",
+        _ => status.ToString()
+    };
+
+    private static string ClasseStatus(StatusVendaComercial status) => status switch
+    {
+        StatusVendaComercial.AguardandoPagamento => "bg-warning text-dark",
+        StatusVendaComercial.Pago => "bg-success",
+        StatusVendaComercial.EmProducao => "bg-info text-dark",
+        StatusVendaComercial.Pronto => "bg-primary",
+        StatusVendaComercial.Enviado => "bg-secondary",
+        StatusVendaComercial.Recebido => "bg-success",
+        StatusVendaComercial.Cancelado => "bg-danger",
+        _ => "bg-secondary"
+    };
+
+    public ValueTask DisposeAsync()
+    {
+        _pollingCts.Cancel();
+        _pollingCts.Dispose();
+        return ValueTask.CompletedTask;
+    }
+}
+
+<style>
+.commerce-dashboard{width:min(100% - 24px,1500px);margin-inline:auto}
+.commerce-dashboard-actions{max-width:100%;text-align:center}
+.commerce-dashboard-actions small{margin-left:0!important;flex:1 1 100%;text-align:center}
+.commerce-dashboard>.row,.commerce-dashboard>.commerce-section,.commerce-dashboard>.commerce-panel{margin-left:auto;margin-right:auto}
+.commerce-dashboard>.commerce-panel{width:100%;max-width:1450px}
+.commerce-dashboard .commerce-section>div:first-child{text-align:center}
+.commerce-dashboard .commerce-section>div:first-child h5{font-weight:750}
+@@media(max-width:700px){.commerce-dashboard{width:100%;padding-inline:10px}.commerce-dashboard-actions>*{flex:1 1 100%}.commerce-dashboard-actions .btn{width:100%}.commerce-dashboard .commerce-panel{padding:14px!important}.commerce-dashboard .table-responsive{font-size:.86rem}}
+</style>

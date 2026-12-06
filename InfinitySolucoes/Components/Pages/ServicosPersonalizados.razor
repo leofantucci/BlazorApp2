@@ -1,0 +1,113 @@
+@page "/servicos-personalizados"
+@rendermode InteractiveServer
+
+@using System.ComponentModel.DataAnnotations
+@inject NavigationManager Navigation
+
+<PageTitle>Serviços Personalizados | Infinity Soluções</PageTitle>
+
+<main class="custom-services-page">
+    <div class="custom-services-shell">
+        <a class="back-link" href="/" aria-label="Voltar para a página inicial">
+            <span aria-hidden="true">←</span> Voltar para o início
+        </a>
+
+        <section class="custom-services-intro">
+            <span class="custom-eyebrow">SUA IDEIA, NOSSA SOLUÇÃO</span>
+            <h1>Tem uma ideia de <span>projeto?</span></h1>
+            <p class="custom-lead">
+                Quer automatizar uma tarefa, desenvolver uma ferramenta ou tirar uma ideia do papel?
+                Faça seu projeto com a gente!
+            </p>
+            <p class="custom-supporting">
+                Conte um pouco sobre o que você precisa. Vamos analisar sua ideia e entrar em contato
+                para entender como podemos ajudar.
+            </p>
+        </section>
+
+        <section class="contact-panel">
+            <div class="contact-panel-heading">
+                <div>
+                    <span class="form-eyebrow">VAMOS CONVERSAR</span>
+                    <h2>Conte sua ideia</h2>
+                    <p>Preencha os campos abaixo para demonstrar seu interesse.</p>
+                </div>
+                <div class="contact-symbol" aria-hidden="true">✦</div>
+            </div>
+
+            <EditForm Model="@formulario" OnValidSubmit="@EnviarInteresse">
+                <DataAnnotationsValidator />
+
+                <div class="form-field">
+                    <label for="nome">Nome</label>
+                    <InputText id="nome" @bind-Value="formulario.Nome"
+                               placeholder="Como podemos chamar você?" autocomplete="name" />
+                    <ValidationMessage For="@(() => formulario.Nome)" />
+                </div>
+
+                <div class="form-field">
+                    <label for="contato">E-mail ou telefone</label>
+                    <InputText id="contato" @bind-Value="formulario.Contato"
+                               placeholder="Seu e-mail ou número com DDD" autocomplete="email" />
+                    <ValidationMessage For="@(() => formulario.Contato)" />
+                </div>
+
+                <div class="form-field">
+                    <label for="descricao">Descreva seu projeto</label>
+                    <InputTextArea id="descricao" @bind-Value="formulario.Descricao"
+                                   placeholder="Conte o que você gostaria de desenvolver, automatizar ou melhorar..."
+                                   rows="6" />
+                    <ValidationMessage For="@(() => formulario.Descricao)" />
+                </div>
+
+                <div class="form-submit-area">
+                    <button type="submit" class="submit-interest">
+                        Enviar meu interesse
+                        <span aria-hidden="true">↗</span>
+                    </button>
+                    <span class="privacy-note">Seus dados serão utilizados somente para entrarmos em contato sobre sua solicitação.</span>
+                </div>
+            </EditForm>
+
+            @if (!string.IsNullOrWhiteSpace(mensagem))
+            {
+                <div class="form-feedback" role="status">@mensagem</div>
+            }
+        </section>
+
+    </div>
+</main>
+
+@code {
+    private readonly InteresseFormulario formulario = new();
+    private string mensagem = string.Empty;
+
+    private void EnviarInteresse()
+    {
+        var assunto = Uri.EscapeDataString("Novo interesse - Serviços Personalizados");
+        var corpo = Uri.EscapeDataString(
+            $"Nome: {formulario.Nome}\n" +
+            $"E-mail ou telefone: {formulario.Contato}\n\n" +
+            $"Descrição do projeto:\n{formulario.Descricao}");
+
+        var mailto = $"mailto:infinitysolucoes77@gmail.com?subject={assunto}&body={corpo}";
+        Navigation.NavigateTo(mailto, forceLoad: true);
+
+        mensagem = "Seu aplicativo de e-mail deverá abrir com a mensagem preenchida. Revise os dados e envie o e-mail para concluir o contato.";
+    }
+
+    private sealed class InteresseFormulario
+    {
+        [Required(ErrorMessage = "Informe seu nome.")]
+        [StringLength(100, ErrorMessage = "O nome deve ter no máximo 100 caracteres.")]
+        public string Nome { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Informe um e-mail ou telefone para contato.")]
+        [StringLength(160, ErrorMessage = "O contato deve ter no máximo 160 caracteres.")]
+        public string Contato { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Descreva brevemente sua ideia ou necessidade.")]
+        [StringLength(3000, MinimumLength = 10, ErrorMessage = "A descrição deve ter entre 10 e 3000 caracteres.")]
+        public string Descricao { get; set; } = string.Empty;
+    }
+}
