@@ -161,7 +161,7 @@ app.Use(async (context, next) =>
         context.Response.Headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains";
     // Explicit no-fallback directives requested by the ZAP scan.
     context.Response.Headers["Content-Security-Policy"] =
-        "default-src 'self'; form-action 'self'; frame-ancestors 'none'";
+        "default-src 'self'; img-src 'self' https: data:; form-action 'self'; frame-ancestors 'none'";
     if (context.Request.Path.StartsWithSegments("/pedido"))
         context.Response.Headers["Cache-Control"] = "no-store";
     await next();
