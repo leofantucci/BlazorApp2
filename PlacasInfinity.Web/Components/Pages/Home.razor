@@ -18,6 +18,7 @@
     <header class="store-header">
         <a class="store-brand" href="/">∞ <span>PLACAS INFINITY</span></a>
         <nav class="store-main-nav" aria-label="Navegação principal">
+            <a href="#como-funciona">Como funciona</a>
             <a href="#produtos">Produtos</a>
             <AuthorizeView>
                 <Authorized>
@@ -69,6 +70,60 @@
                 <button type="button" class="hero-carousel-arrow" aria-label="Ver placa anterior" disabled="@_trocandoPlaca" @onclick="() => TrocarPlacaAsync(-1)">‹</button>
                 <span class="hero-carousel-indicator"><span></span> MODELO @(_placaAtual + 1) DE 2</span>
                 <button type="button" class="hero-carousel-arrow" aria-label="Ver próxima placa" disabled="@_trocandoPlaca" @onclick="() => TrocarPlacaAsync(1)">›</button>
+            </div>
+        </div>
+    </section>
+
+    <section id="como-funciona" class="how-it-works">
+        <div class="how-heading">
+            <span class="eyebrow">SIMPLES DO INÍCIO AO FIM</span>
+            <h2>Como <span>funciona?</span></h2>
+            <p>Em poucos passos, sua placa NFC estará pronta para conectar o mundo físico ao digital.</p>
+        </div>
+
+        <div class="how-steps">
+            <article class="how-step how-step-start">
+                <div class="how-step-title"><span class="how-number">1</span><h3>Início</h3></div>
+                <p>Você compra a placa e um <strong>link exclusivo</strong> é gerado e vinculado a ela.</p>
+                <div class="how-illustration how-nfc-illustration" aria-hidden="true">
+                    <div class="nfc-orbit nfc-orbit-one"></div><div class="nfc-orbit nfc-orbit-two"></div>
+                    <div class="nfc-plate"><span class="nfc-symbol">)))</span><strong>NFC</strong></div>
+                </div>
+            </article>
+
+            <div class="how-connector" aria-hidden="true"><span>›</span></div>
+
+            <article class="how-step how-step-client">
+                <div class="how-step-title"><span class="how-number">2</span><h3>Cliente</h3></div>
+                <p>Acesse o link, ative a placa com o <strong>código recebido</strong> e defina uma <strong>senha</strong> para proteger a edição.</p>
+                <div class="how-illustration how-activation-illustration" aria-hidden="true">
+                    <div class="activation-mini-card"><span class="activation-lock">🔒</span><span>Código da placa</span><div class="activation-mini-button">Ativar placa</div></div>
+                    <div class="activation-shield">✓</div>
+                </div>
+            </article>
+
+            <div class="how-connector" aria-hidden="true"><span>›</span></div>
+
+            <article class="how-step how-step-edit">
+                <div class="how-step-title"><span class="how-number">3</span><h3>Edição</h3></div>
+                <p>Configure os links desejados. Quando alguém aproximar o celular da placa, seu <strong>espaço digital</strong> será aberto.</p>
+                <div class="how-illustration how-phone-illustration" aria-hidden="true">
+                    <div class="how-phone"><div class="how-phone-speaker"></div><div class="how-phone-link">↗ <span>Seu link</span></div><div class="how-phone-link">▶ <span>Redes sociais</span></div><div class="how-phone-link">★ <span>Avaliação</span></div><div class="how-phone-nfc">)))</div></div>
+                    <div class="how-gear">⚙</div>
+                </div>
+            </article>
+        </div>
+
+        <div class="how-edit-tip">
+            <div class="how-tip-icon" aria-hidden="true">💡</div>
+            <div class="how-tip-main">
+                <h3>Dica: como editar sua placa</h3>
+                <p>Você pode editar sua placa de duas maneiras:</p>
+                <div class="how-edit-methods">
+                    <div class="how-edit-method"><span class="how-method-icon">⚙</span><span>Acesse o painel da placa e clique em <strong>“Gerenciar esta placa”</strong> para alterar suas configurações.</span></div>
+                    <div class="how-edit-method"><span class="how-method-icon">✎</span><span>Ou acesse o link da placa e adicione <strong>“/editar”</strong> ao final do endereço.</span></div>
+                </div>
+                <div class="how-example-link"><span>Exemplo:</span><code>https://gestao.infinity-solucoes.com/placas/nfc/SEU_ID/editar</code></div>
             </div>
         </div>
     </section>
