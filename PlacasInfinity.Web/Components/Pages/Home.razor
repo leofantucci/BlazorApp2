@@ -54,14 +54,14 @@
                 <div class="hero-plate-stage" aria-live="polite">
                     @if (_trocandoPlaca)
                     {
-                        <img class="hero-plate-image is-leaving @(_direcaoPlaca < 0 ? "to-left" : "to-right")"
+                        <img class="hero-plate-image @(ClassePlaca(_placaAtual)) is-leaving @(_direcaoPlaca < 0 ? "to-left" : "to-right")"
                              src="@ImagemPlaca(_placaAtual)" alt="@DescricaoPlaca(_placaAtual)" />
-                        <img class="hero-plate-image is-entering @(_direcaoPlaca < 0 ? "from-right" : "from-left")"
+                        <img class="hero-plate-image @(ClassePlaca(ProximaPlaca)) is-entering @(_direcaoPlaca < 0 ? "from-right" : "from-left")"
                              src="@ImagemPlaca(ProximaPlaca)" alt="@DescricaoPlaca(ProximaPlaca)" />
                     }
                     else
                     {
-                        <img class="hero-plate-image" src="@ImagemPlaca(_placaAtual)" alt="@DescricaoPlaca(_placaAtual)" />
+                        <img class="hero-plate-image @(ClassePlaca(_placaAtual))" src="@ImagemPlaca(_placaAtual)" alt="@DescricaoPlaca(_placaAtual)" />
                     }
                 </div>
             </div>
@@ -165,8 +165,10 @@
     private int ProximaPlaca => (_placaAtual + _direcaoPlaca + 2) % 2;
 
     private static string ImagemPlaca(int indice) => indice == 0
-        ? "/Media/placaMinimalista.webp"
-        : "/Media/placaAproxime.webp";
+        ? "/Media/Produtos/Placa-3D-com-Símbolo-do-Infinito.webp"
+        : "/Media/Produtos/Placa NFC Azul de Agradecimento.webp";
+
+    private static string ClassePlaca(int indice) => indice == 0 ? "hero-plate-image-white" : "hero-plate-image-blue";
 
     private static string DescricaoPlaca(int indice) => indice == 0
         ? "Placa NFC Infinity minimalista"
