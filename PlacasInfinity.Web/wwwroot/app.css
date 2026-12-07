@@ -361,3 +361,154 @@ button,a,input,select,textarea,[tabindex]:focus-visible{scroll-margin:12px}
 .how-example-link>span{color:#9caedb}.how-example-link code{color:#00e4f5;overflow-wrap:anywhere;font-family:ui-monospace,SFMono-Regular,monospace}
 @media(max-width:900px){.how-steps{grid-template-columns:1fr;gap:14px}.how-step{min-height:0;padding:24px 24px 0}.how-illustration{height:190px;max-width:360px;margin:12px auto 0}.how-connector{height:25px;transform:rotate(90deg)}.how-connector span{width:38px;height:38px;font-size:34px}.how-edit-tip{grid-template-columns:60px minmax(0,1fr);padding:20px}.how-tip-icon{width:54px;height:60px;font-size:38px}}
 @media(max-width:560px){.how-it-works{padding:52px 0 58px}.how-heading{margin-bottom:28px}.how-step{border-radius:19px;padding:20px 18px 0}.how-number{width:46px;height:46px;flex-basis:46px;font-size:25px}.how-step-title{gap:13px}.how-step>p{font-size:14px}.how-illustration{height:175px}.how-edit-tip{grid-template-columns:1fr;gap:10px;padding:19px;border-radius:18px}.how-tip-icon{width:100%;height:auto;justify-content:start;border-right:0;border-bottom:1px solid rgba(0,207,255,.35);padding-bottom:10px}.how-edit-methods{grid-template-columns:1fr;gap:10px}.how-example-link{align-items:flex-start;flex-direction:column;gap:5px}.how-example-link code{font-size:11px}}
+
+
+/* Como funciona — identidade visual da loja Placas Infinity */
+.how-it-works{
+    color:var(--store-text);
+}
+.how-it-works:before{
+    background:radial-gradient(ellipse at 50% 45%,rgba(0,191,216,.055),transparent 68%);
+}
+.how-heading h2 span{
+    background:linear-gradient(100deg,#8DE9E8 0%,#00BFD8 58%,#65D9D2 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.how-heading p{color:var(--store-muted)}
+.how-step,
+.how-step-client,
+.how-step-edit{
+    background:var(--store-panel);
+    border:1px solid var(--store-line);
+    border-radius:18px;
+    box-shadow:0 14px 34px rgba(0,0,0,.14);
+    transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease;
+}
+.how-step:hover{
+    transform:translateY(-4px);
+    border-color:rgba(0,191,216,.48);
+    box-shadow:0 18px 38px rgba(0,0,0,.2),0 0 22px rgba(0,191,216,.07);
+}
+.how-number,
+.how-step-client .how-number,
+.how-step-edit .how-number{
+    background:linear-gradient(135deg,#00BFD8,#087C82);
+    box-shadow:0 5px 18px rgba(0,191,216,.2);
+}
+.how-step h3{color:var(--store-text)}
+.how-step>p{color:var(--store-muted)}
+.how-step>p strong{color:#fff}
+.how-connector span{
+    border:1px solid rgba(141,233,232,.3);
+    background:var(--store-panel);
+    color:#65D9D2;
+    box-shadow:0 0 18px rgba(0,191,216,.12);
+}
+.nfc-orbit{
+    border-color:#00BFD8;
+    filter:drop-shadow(0 0 7px rgba(0,191,216,.55));
+}
+.nfc-orbit-two{
+    border-color:#65D9D2;
+    opacity:.65;
+}
+.nfc-plate{
+    box-shadow:0 18px 32px rgba(0,0,0,.3),0 0 20px rgba(0,191,216,.12);
+}
+.activation-mini-card{
+    border:1px solid rgba(141,233,232,.28);
+    border-radius:16px;
+    background:#042A33;
+    box-shadow:0 12px 28px rgba(0,0,0,.2);
+    padding:22px 16px 15px;
+}
+.activation-mini-field{
+    min-height:48px;
+    box-sizing:border-box;
+    display:flex;
+    align-items:center;
+    gap:12px;
+    padding:10px 13px;
+    border:1px solid rgba(141,233,232,.2);
+    border-radius:10px;
+    background:#073B46;
+    color:var(--store-muted);
+    font-size:13px;
+    line-height:1.2;
+}
+.activation-lock{
+    position:relative;
+    top:auto;left:auto;
+    display:inline-block;
+    flex:0 0 15px;
+    width:15px;height:13px;
+    border-radius:3px;
+    background:#65D9D2;
+    z-index:0;
+}
+.activation-lock:before{
+    content:"";
+    position:absolute;
+    left:3px;top:-8px;
+    width:9px;height:9px;
+    box-sizing:border-box;
+    border:2px solid #65D9D2;
+    border-bottom:0;
+    border-radius:8px 8px 0 0;
+}
+.activation-lock:after{
+    content:"";
+    position:absolute;
+    left:6px;top:4px;
+    width:3px;height:5px;
+    border-radius:2px;
+    background:#073B46;
+}
+.activation-mini-button{
+    background:linear-gradient(110deg,var(--store-accent),var(--store-accent2));
+    border-radius:10px;
+}
+.activation-shield{
+    background:linear-gradient(145deg,#65D9D2,#00BFD8);
+    filter:drop-shadow(0 0 9px rgba(0,191,216,.28));
+}
+.how-phone{
+    border-color:#65D9D2;
+    background:linear-gradient(160deg,#073B46,#052F38);
+    box-shadow:0 0 22px rgba(0,191,216,.12);
+}
+.how-phone-link{
+    border-color:rgba(141,233,232,.25);
+    background:#074550;
+    color:#65D9D2;
+}
+.how-phone-nfc{color:#65D9D2;text-shadow:0 0 12px rgba(0,191,216,.45)}
+.how-gear{color:#65D9D2;text-shadow:0 0 15px rgba(0,191,216,.35)}
+.how-edit-tip{
+    border:1px solid var(--store-line);
+    border-radius:18px;
+    background:var(--store-panel);
+    box-shadow:0 14px 34px rgba(0,0,0,.13);
+}
+.how-tip-icon{
+    border-right-color:rgba(141,233,232,.22);
+    color:#65D9D2;
+}
+.how-tip-main h3{color:var(--store-text)}
+.how-tip-main>p{color:var(--store-muted)}
+.how-edit-method{color:#D7E9EA}
+.how-method-icon{
+    background:rgba(0,191,216,.12);
+    color:#65D9D2;
+}
+.how-edit-method strong{color:#fff}
+.how-example-link{
+    border-color:rgba(141,233,232,.2);
+    border-radius:10px;
+    background:#042A33;
+}
+.how-example-link>span{color:var(--store-muted)}
+.how-example-link code{color:#65D9D2}
+@media(max-width:900px){
+    .how-step:hover{transform:none}
+}
