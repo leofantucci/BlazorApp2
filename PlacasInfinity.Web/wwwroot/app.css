@@ -315,7 +315,7 @@ button,a,input,select,textarea,[tabindex]:focus-visible{scroll-margin:12px}
 
 /* Seção Como funciona — três etapas e orientação de edição */
 .how-it-works{position:relative;padding:76px 0 82px;isolation:isolate}
-.how-it-works:before{content:"";position:absolute;z-index:-1;inset:0 -8vw;background:radial-gradient(ellipse at 8% 0%,rgba(0,191,216,.13),transparent 34%),radial-gradient(ellipse at 94% 100%,rgba(112,28,157,.15),transparent 36%);pointer-events:none}
+.how-it-works:before{content:"";position:absolute;z-index:-1;inset:0 -8vw;;pointer-events:none}
 .how-heading{text-align:center;max-width:760px;margin:0 auto 42px}
 .how-heading h2{font-size:clamp(38px,5.2vw,58px);line-height:1.05;letter-spacing:-.045em;margin:14px 0 10px;color:#f7fbff}
 .how-heading h2 span{background:linear-gradient(100deg,#00d9f5,#327bff 52%,#bd36f4);-webkit-background-clip:text;background-clip:text;color:transparent}
