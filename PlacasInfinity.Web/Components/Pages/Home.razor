@@ -41,36 +41,30 @@
     <section class="store-hero">
         <div class="store-hero-content">
             <span class="eyebrow">SUA CONEXÃO, SEM LIMITES</span>
-            <h1>Seu mundo digital. <span>Em um só toque.</span></h1>
-            <p class="store-hero-description">A Placa Infinity transforma um simples toque em uma conexão completa. Com tecnologia NFC, você apresenta um espaço digital único onde seus clientes encontram suas redes sociais, contatos, sites e vídeos — tudo reunido em um só lugar.</p>
+            <h1>Uma placa. <span>infinitas possibilidades.</span></h1>
+            <p>Conecte seu negócio ao mundo físico e digital. Com as placas NFC Infinity, seus clientes acessam seus links, contatos e informações com apenas uma aproximação.</p>
             <div class="store-hero-actions">
-                <a class="store-primary" href="#produtos">Encontrar minha placa <span aria-hidden="true">→</span></a>
-                <span class="store-hero-caption"><span class="store-live-dot"></span> Aproximou, conectou. Sem complicação.</span>
-            </div>
-            <div class="store-hero-highlights" aria-label="O que você pode compartilhar">
-                <span><b>∞</b> Todos os seus links</span>
-                <span><b>◉</b> Um único espaço digital</span>
+                <a class="store-primary" href="#produtos">Explorar produtos <span aria-hidden="true">→</span></a>
+                <span class="store-hero-caption"><span class="store-live-dot"></span> Tecnologia NFC • Simples e prática</span>
             </div>
         </div>
-        <div class="store-hero-products" aria-label="Carrossel de modelos de placas NFC Infinity">
-            <div class="hero-product hero-product-minimal @(_heroReverse ? "is-secondary" : "is-featured")" aria-hidden="@_heroReverse">
-                <img src="/Media/placaMinimalista.webp" alt="Placa Infinity minimalista" />
-                <span class="hero-product-label">Design minimalista</span>
+        <div class="store-hero-products" aria-label="Carrossel de placas NFC Infinity">
+            <div class="hero-carousel-stage @(_heroCarouselDirection == 0 ? "" : _heroCarouselDirection > 0 ? "is-next" : "is-prev") @(_heroCarouselAnimating ? "is-animating" : "")">
+                <div class="hero-carousel-orbit" aria-hidden="true"></div>
+                <div class="hero-product hero-product-minimal @HeroPlateClass(0)" aria-hidden="@(_heroActivePlate != 0)">
+                    <img src="/Media/placaMinimalista.webp" alt="Placa Infinity minimalista" draggable="false" />
+                    <span class="hero-product-label">Design minimalista</span>
+                </div>
+                <div class="hero-product hero-product-approx @HeroPlateClass(1)" aria-hidden="@(_heroActivePlate != 1)">
+                    <img src="/Media/placaAproxime.webp" alt="Placa Infinity Aproxime e conecte" draggable="false" />
+                    <span class="hero-product-label">Aproxime e conecte</span>
+                </div>
+                <div class="hero-glow" aria-hidden="true"></div>
             </div>
-            <div class="hero-product hero-product-approx @(_heroReverse ? "is-featured" : "is-secondary")" aria-hidden="@(!_heroReverse)">
-                <img src="/Media/placaAproxime.webp" alt="Placa Infinity Aproxim e Celular" />
-                <span class="hero-product-label">Aproxime e conecte</span>
-            </div>
-            <div class="hero-glow" aria-hidden="true"></div>
-            <button class="hero-carousel-arrow hero-carousel-prev" type="button" aria-label="Destacar placa anterior" @onclick="AlternarHero">
-                <span aria-hidden="true">‹</span>
-            </button>
-            <button class="hero-carousel-arrow hero-carousel-next" type="button" aria-label="Destacar próxima placa" @onclick="AlternarHero">
-                <span aria-hidden="true">›</span>
-            </button>
-            <div class="hero-carousel-pagination" aria-label="Modelo em destaque">
-                <button type="button" class="@(!_heroReverse ? "active" : "")" aria-label="Destacar placa minimalista" aria-pressed="@(!_heroReverse)" @onclick="() => DefinirHero(false)"></button>
-                <button type="button" class="@(_heroReverse ? "active" : "")" aria-label="Destacar placa Aproxime e conecte" aria-pressed="@_heroReverse" @onclick="() => DefinirHero(true)"></button>
+            <div class="hero-carousel-controls" aria-label="Controles do carrossel">
+                <button type="button" class="hero-carousel-arrow" aria-label="Placa anterior" @onclick="() => MoverHeroCarousel(-1)" disabled="@_heroCarouselAnimating">‹</button>
+                <span class="hero-carousel-position"><span class="@( _heroActivePlate == 0 ? "is-current" : "")"></span><span class="@( _heroActivePlate == 1 ? "is-current" : "")"></span></span>
+                <button type="button" class="hero-carousel-arrow" aria-label="Próxima placa" @onclick="() => MoverHeroCarousel(1)" disabled="@_heroCarouselAnimating">›</button>
             </div>
         </div>
     </section>
@@ -161,7 +155,9 @@
     private bool _carregando = true;
     private string? _erro;
     private bool _carrinhoAberto;
-    private bool _heroReverse;
+    private int _heroActivePlate;
+    private int _heroCarouselDirection;
+    private bool _heroCarouselAnimating;
     private List<(ProdutoComercial Produto, int Quantidade)> ItensCarrinho => _produtos
         .Where(p => Carrinho.Quantidade(p.Id) > 0)
         .Select(p => (p, Carrinho.Quantidade(p.Id))).ToList();
@@ -186,9 +182,26 @@
         await InvokeAsync(StateHasChanged);
     }
 
+    private string HeroPlateClass(int plate) => _heroCarouselAnimating
+        ? (plate == _heroActivePlate ? "plate-entering" : "plate-leaving")
+        : (plate == _heroActivePlate ? "is-front" : "is-back");
+
+    private async Task MoverHeroCarousel(int direction)
+    {
+        if (_heroCarouselAnimating) return;
+
+        _heroCarouselDirection = direction;
+        _heroActivePlate = 1 - _heroActivePlate;
+        _heroCarouselAnimating = true;
+        await InvokeAsync(StateHasChanged);
+
+        await Task.Delay(1120);
+        _heroCarouselAnimating = false;
+        _heroCarouselDirection = 0;
+        await InvokeAsync(StateHasChanged);
+    }
+
     private void Adicionar(int produtoId) { Carrinho.Adicionar(produtoId); _carrinhoAberto = true; }
-    private void AlternarHero() => _heroReverse = !_heroReverse;
-    private void DefinirHero(bool destacarAproxime) => _heroReverse = destacarAproxime;
     private void FecharCarrinho() => _carrinhoAberto = false;
     private void FinalizarCompra() => Navigation.NavigateTo("/comprar");
     private void AtualizarCarrinho()
