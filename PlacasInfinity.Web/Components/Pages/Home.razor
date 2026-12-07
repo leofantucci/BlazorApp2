@@ -48,22 +48,27 @@
                 <span class="store-hero-caption"><span class="store-live-dot"></span> Tecnologia NFC • Simples e prática</span>
             </div>
         </div>
-        <div class="store-hero-carousel" aria-label="Carrossel de placas NFC Infinity">
+        <div class="store-hero-carousel" aria-label="Modelos de placas NFC Infinity">
             <div class="store-hero-products">
                 <div class="hero-glow" aria-hidden="true"></div>
-                <div class="hero-carousel-ring @(_giroReverso ? "is-reverse" : "")">
-                    <div class="hero-product hero-product-minimal">
-                        <img src="/Media/placaMinimalista.webp" alt="Placa NFC Infinity" />
-                    </div>
-                    <div class="hero-product hero-product-approx">
-                        <img src="/Media/placaAproxime.webp" alt="Placa NFC Infinity com instrução de aproximação" />
-                    </div>
+                <div class="hero-plate-stage" aria-live="polite">
+                    @if (_trocandoPlaca)
+                    {
+                        <img class="hero-plate-image is-leaving @(_direcaoPlaca < 0 ? "to-left" : "to-right")"
+                             src="@ImagemPlaca(_placaAtual)" alt="@DescricaoPlaca(_placaAtual)" />
+                        <img class="hero-plate-image is-entering @(_direcaoPlaca < 0 ? "from-right" : "from-left")"
+                             src="@ImagemPlaca(ProximaPlaca)" alt="@DescricaoPlaca(ProximaPlaca)" />
+                    }
+                    else
+                    {
+                        <img class="hero-plate-image" src="@ImagemPlaca(_placaAtual)" alt="@DescricaoPlaca(_placaAtual)" />
+                    }
                 </div>
             </div>
             <div class="hero-carousel-controls" aria-label="Controles do carrossel">
-                <button type="button" class="hero-carousel-arrow" aria-label="Girar placas para a esquerda" @onclick="() => DefinirDirecao(true)">‹</button>
-                <span class="hero-carousel-indicator"><span></span> MODELOS INFINITY</span>
-                <button type="button" class="hero-carousel-arrow" aria-label="Girar placas para a direita" @onclick="() => DefinirDirecao(false)">›</button>
+                <button type="button" class="hero-carousel-arrow" aria-label="Ver placa anterior" disabled="@_trocandoPlaca" @onclick="() => TrocarPlacaAsync(-1)">‹</button>
+                <span class="hero-carousel-indicator"><span></span> MODELO @(_placaAtual + 1) DE 2</span>
+                <button type="button" class="hero-carousel-arrow" aria-label="Ver próxima placa" disabled="@_trocandoPlaca" @onclick="() => TrocarPlacaAsync(1)">›</button>
             </div>
         </div>
     </section>
@@ -154,7 +159,18 @@
     private bool _carregando = true;
     private string? _erro;
     private bool _carrinhoAberto;
-    private bool _giroReverso;
+    private int _placaAtual;
+    private int _direcaoPlaca = 1;
+    private bool _trocandoPlaca;
+    private int ProximaPlaca => (_placaAtual + _direcaoPlaca + 2) % 2;
+
+    private static string ImagemPlaca(int indice) => indice == 0
+        ? "/Media/placaMinimalista.webp"
+        : "/Media/placaAproxime.webp";
+
+    private static string DescricaoPlaca(int indice) => indice == 0
+        ? "Placa NFC Infinity minimalista"
+        : "Placa NFC Infinity com instrução de aproximação";
     private List<(ProdutoComercial Produto, int Quantidade)> ItensCarrinho => _produtos
         .Where(p => Carrinho.Quantidade(p.Id) > 0)
         .Select(p => (p, Carrinho.Quantidade(p.Id))).ToList();
@@ -179,7 +195,18 @@
         await InvokeAsync(StateHasChanged);
     }
 
-    private void DefinirDirecao(bool reverso) => _giroReverso = reverso;
+    private async Task TrocarPlacaAsync(int direcao)
+    {
+        if (_trocandoPlaca) return;
+
+        _direcaoPlaca = direcao < 0 ? -1 : 1;
+        _trocandoPlaca = true;
+        await InvokeAsync(StateHasChanged);
+        await Task.Delay(460);
+        _placaAtual = ProximaPlaca;
+        _trocandoPlaca = false;
+        await InvokeAsync(StateHasChanged);
+    }
     private void Adicionar(int produtoId) { Carrinho.Adicionar(produtoId); _carrinhoAberto = true; }
     private void FecharCarrinho() => _carrinhoAberto = false;
     private void FinalizarCompra() => Navigation.NavigateTo("/comprar");
