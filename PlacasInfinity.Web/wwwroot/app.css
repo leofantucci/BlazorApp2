@@ -1753,21 +1753,35 @@ h1:focus {
    16. SEÇÃO COMO FUNCIONA
    ========================================= */
 
+
+/* Seção Como funciona */
+
 .how-it-works {
     position: relative;
     padding: 76px 0 82px;
     color: var(--store-text);
     isolation: isolate;
+    overflow: visible;
 }
+
+/* Brilho suave ao redor da seção */
 
 .how-it-works::before {
     content: "";
     position: absolute;
     z-index: -1;
-    inset: 0 -8vw;
-    background: radial-gradient(ellipse at 50% 45%, rgba(0, 191, 216, 0.055), transparent 68%);
+    inset: -120px -8vw -40px;
+
+    background: radial-gradient(
+        ellipse 70% 55% at 50% 30%,
+        rgba(0, 191, 216, 0.09),
+        rgba(0, 191, 216, 0.035) 45%,
+        transparent 75%
+    );
+
     pointer-events: none;
 }
+
 
 .how-heading {
     max-width: 760px;
