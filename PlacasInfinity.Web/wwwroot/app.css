@@ -1765,8 +1765,21 @@ h1:focus {
 }
 
 /* Brilho suave ao redor da seção */
+
 .how-it-works::before {
-    display: none;
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: -120px -8vw -40px;
+
+    background: radial-gradient(
+        ellipse 70% 55% at 50% 30%,
+        rgba(0, 191, 216, 0.09),
+        rgba(0, 191, 216, 0.035) 45%,
+        transparent 75%
+    );
+
+    pointer-events: none;
 }
 
 
@@ -1777,13 +1790,11 @@ h1:focus {
 }
 
 .how-heading h2 {
-    margin: 14px 0 14px;
-    padding: 4px 8px 8px;
+    margin: 14px 0 10px;
     color: #F7FBFF;
     font-size: clamp(38px, 5.2vw, 58px);
-    line-height: 1.18;
-    letter-spacing: -0.035em;
-    overflow: visible;
+    line-height: 1.05;
+    letter-spacing: -0.045em;
 }
 
 .how-heading h2 span {
@@ -2233,7 +2244,7 @@ h1:focus {
 }
 
 .store-contact strong {
-    color: #EAFAFA;
+    color: #EAF AFA;
 }
 
 .store-contact a {

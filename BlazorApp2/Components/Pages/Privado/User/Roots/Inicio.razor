@@ -1,47 +1,199 @@
 @page "/"
 @using Microsoft.AspNetCore.Authorization
-@inject IJSRuntime JS
+@using TechToysDominio
+@using Repositorio
+@inject RepositorioTechToys RepositorioTechToys
 @attribute [Authorize(Roles = "admin, gerente, funcionario")]
+@rendermode InteractiveServer
 
-<PageTitle>Infinity Soluções - Gestão</PageTitle>
+<PageTitle>Início - Gestão Infinity</PageTitle>
 
-<h1 class="faixaNinja" style="margin: 0 !important; width: 100% !important;">Painel - Infinity Soluções - Gestão</h1>
+<div class="infinity-dashboard">
+    <header class="dashboard-heading">
+        <div>
+            <span class="dashboard-eyebrow">GESTÃO EMPRESARIAL</span>
+            <h1>Visão geral</h1>
+            <p>Acompanhe a operação da sua empresa em um só lugar.</p>
+        </div>
+        <div class="dashboard-date"><i class="bi bi-calendar3"></i> @DateTime.Now.ToString("dddd, dd 'de' MMMM 'de' yyyy", new System.Globalization.CultureInfo("pt-BR"))</div>
+    </header>
 
-<div class="container-personalizado">
-    <a href="visao-geral" class="card-personalizado">
-        <img class="foto" src="Media/visaogeral.webp"/>
-        <span class="texto-padrao-1">Visão-Geral</span>
-    </a>
-    <AuthorizeView Roles="admin, gerente">
-        <a href="financeiro" class="card-personalizado">
-            <img class="foto" src="Media/financeiro.webp"/>
-            <span class="texto-padrao-1">Financeiro</span>
-        </a>
-        <a href="ecommerce" class="card-personalizado">
-            <img class="foto" src="Media/ecommerce.webp"/>
-            <span class="texto-padrao-1">E-Commerce</span>
-        </a>
-    </AuthorizeView>
-    <AuthorizeView Roles="admin">
-        <a href="/usuarios/visualizar" class="card-personalizado">
-            <img class="foto" src="Media/cliente.webp"/>
-            <span class="texto-padrao-1">Usuários</span>
-        </a>
-        <a href="/auditoria" class="card-personalizado">
-            <img class="foto" src="Media/auditoria.webp"/>
-            <span class="texto-padrao-1">Auditoria</span>
-        </a>
-    </AuthorizeView>
-    
-    <div class="area-botoes">
-        <button type="button" class="btn btn-secondary btn-voltar-visao" @onclick="Voltar">Voltar</button>
-    </div>
-    
+    @if (carregando)
+    {
+        <div class="dashboard-panel dashboard-loading">Carregando informações da empresa...</div>
+    }
+    else if (!string.IsNullOrWhiteSpace(erro))
+    {
+        <div class="alert alert-warning" role="alert">Não foi possível carregar todos os indicadores. @erro</div>
+    }
+    else
+    {
+        <section class="dashboard-metrics" aria-label="Indicadores principais">
+            <article class="dashboard-metric">
+                <div class="metric-icon"><i class="bi bi-receipt"></i></div>
+                <div><span>Vendas registradas</span><strong>@numeroVendas</strong><small>Histórico completo</small></div>
+            </article>
+            <article class="dashboard-metric">
+                <div class="metric-icon"><i class="bi bi-box-seam"></i></div>
+                <div><span>Produtos finais</span><strong>@numeroProdutos</strong><small>Itens cadastrados</small></div>
+            </article>
+            <article class="dashboard-metric">
+                <div class="metric-icon"><i class="bi bi-people"></i></div>
+                <div><span>Clientes</span><strong>@numeroClientes</strong><small>Base de clientes</small></div>
+            </article>
+            <article class="dashboard-metric">
+                <div class="metric-icon"><i class="bi bi-exclamation-triangle"></i></div>
+                <div><span>Itens sem saldo</span><strong>@itensSemSaldo</strong><small>Produtos, peças, insumos e embalagens</small></div>
+            </article>
+        </section>
+
+        <AuthorizeView Roles="admin, gerente">
+            <section class="dashboard-panel dashboard-sales-panel">
+                <div class="dashboard-section-heading">
+                    <div><span class="dashboard-eyebrow">DESEMPENHO</span><h2>Vendas nos últimos 7 dias</h2></div>
+                    <a class="dashboard-text-link" href="/financeiro/dashboard">Abrir financeiro <i class="bi bi-arrow-up-right"></i></a>
+                </div>
+                <div class="dashboard-sales-total">
+                    <strong>R$ @totalBrutoPeriodo.ToString("N2", new System.Globalization.CultureInfo("pt-BR"))</strong>
+                    <span>Valor bruto registrado no período</span>
+                </div>
+                <div class="dashboard-chart" role="img" aria-label="Gráfico de vendas brutas dos últimos sete dias">
+                    @foreach (var dia in vendasPorDia)
+                    {
+                        <div class="dashboard-chart-column" title="@($"{dia.Data:dd/MM}: R$ {dia.Valor:N2}")">
+                            <div class="dashboard-chart-track"><div class="dashboard-chart-bar" style="height: @(AlturaBarra(dia.Valor))%"></div></div>
+                            <span>@dia.Data.ToString("dd/MM")</span>
+                        </div>
+                    }
+                </div>
+                <p class="dashboard-note">Considera o valor bruto das vendas registradas, sem representar necessariamente pagamentos recebidos ou lucro líquido.</p>
+            </section>
+        </AuthorizeView>
+
+        <section class="dashboard-content-grid">
+            <div class="dashboard-panel">
+                <div class="dashboard-section-heading">
+                    <div><span class="dashboard-eyebrow">ACESSO RÁPIDO</span><h2>O que deseja fazer?</h2></div>
+                </div>
+                <div class="dashboard-actions">
+                    <a href="/vendas/cadastrar" class="dashboard-action"><i class="bi bi-plus-circle"></i><span><strong>Nova venda</strong><small>Registrar uma venda</small></span><i class="bi bi-arrow-up-right"></i></a>
+                    <a href="/clientes/cadastrar" class="dashboard-action"><i class="bi bi-person-plus"></i><span><strong>Novo cliente</strong><small>Adicionar à sua base</small></span><i class="bi bi-arrow-up-right"></i></a>
+                    <AuthorizeView Roles="admin, gerente"><a href="/produtos/cadastrar" class="dashboard-action"><i class="bi bi-box-seam"></i><span><strong>Cadastrar produto</strong><small>Criar produto final</small></span><i class="bi bi-arrow-up-right"></i></a></AuthorizeView>
+                    <AuthorizeView Roles="admin, gerente"><a href="/estoque/editar" class="dashboard-action"><i class="bi bi-arrow-left-right"></i><span><strong>Movimentar estoque</strong><small>Registrar entrada ou saída</small></span><i class="bi bi-arrow-up-right"></i></a></AuthorizeView>
+                </div>
+            </div>
+
+            <div class="dashboard-panel">
+                <div class="dashboard-section-heading">
+                    <div><span class="dashboard-eyebrow">RESUMO OPERACIONAL</span><h2>Estrutura da empresa</h2></div>
+                </div>
+                <div class="dashboard-stat-list">
+                    <a href="/pecas/visualizar"><span><i class="bi bi-puzzle"></i> Peças</span><strong>@numeroPecas</strong></a>
+                    <a href="/materias-primas/visualizar"><span><i class="bi bi-layers"></i> Matérias-primas</span><strong>@numeroMateriasPrimas</strong></a>
+                    <a href="/embalagens/visualizar"><span><i class="bi bi-box2"></i> Embalagens</span><strong>@numeroEmbalagens</strong></a>
+                    <a href="/impressoras/visualizar"><span><i class="bi bi-printer"></i> Impressoras</span><strong>@numeroImpressoras</strong></a>
+                    <a href="/fornecedores/visualizar"><span><i class="bi bi-truck"></i> Fornecedores</span><strong>@numeroFornecedores</strong></a>
+                </div>
+            </div>
+        </section>
+
+        <section class="dashboard-panel dashboard-recent-panel">
+            <div class="dashboard-section-heading">
+                <div><span class="dashboard-eyebrow">ACOMPANHAMENTO</span><h2>Vendas recentes</h2></div>
+                <a class="dashboard-text-link" href="/vendas/visualizar">Ver todas <i class="bi bi-arrow-right"></i></a>
+            </div>
+            @if (vendasRecentes.Count == 0)
+            {
+                <p class="dashboard-empty">Ainda não existem vendas registradas.</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table dashboard-table align-middle">
+                        <thead><tr><th>Venda</th><th>Cliente</th><th>Data</th><AuthorizeView Roles="admin, gerente"><th>Valor bruto</th></AuthorizeView><th></th></tr></thead>
+                        <tbody>
+                            @foreach (var venda in vendasRecentes)
+                            {
+                                <tr>
+                                    <td>#@venda.Id</td>
+                                    <td>@(venda.Cliente?.Nome ?? "Cliente não informado")</td>
+                                    <td>@venda.Data_Hora.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                                    <AuthorizeView Roles="admin, gerente"><td>R$ @venda.Calcular_Lucro_Bruto().ToString("N2", new System.Globalization.CultureInfo("pt-BR"))</td></AuthorizeView>
+                                    <td><a href="/vendas/visualizar/@venda.Id/mais-detalhes" class="dashboard-row-link">Abrir</a></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+    }
 </div>
 
 @code {
-    private async Task Voltar()
+    private bool carregando = true;
+    private string erro = string.Empty;
+    private int numeroVendas, numeroProdutos, numeroClientes, numeroPecas, numeroMateriasPrimas,
+        numeroEmbalagens, numeroImpressoras, numeroFornecedores, itensSemSaldo;
+    private double totalBrutoPeriodo;
+    private List<Venda> vendasRecentes = new();
+    private List<VendaDia> vendasPorDia = new();
+    private sealed record VendaDia(DateTime Data, double Valor);
+
+    protected override void OnInitialized()
     {
-        await JS.InvokeVoidAsync("appNavigation.backOrFallback", "/visao-geral");
+        try
+        {
+            numeroVendas = RepositorioTechToys.Contar<Venda>();
+            numeroProdutos = RepositorioTechToys.Contar<Produto>();
+            numeroClientes = RepositorioTechToys.Contar<Cliente>();
+            numeroPecas = RepositorioTechToys.Contar<Peca>();
+            numeroMateriasPrimas = RepositorioTechToys.Contar<MateriaPrima>();
+            numeroEmbalagens = RepositorioTechToys.Contar<Embalagem>();
+            numeroImpressoras = RepositorioTechToys.Contar<Impressora>();
+            numeroFornecedores = RepositorioTechToys.Contar<Fornecedor>();
+
+            var produtos = RepositorioTechToys.ListarItensBasicos<Produto>();
+            var pecas = RepositorioTechToys.ListarItensBasicos<Peca>();
+            var materias = RepositorioTechToys.ListarItensBasicos<MateriaPrima>();
+            var embalagens = RepositorioTechToys.ListarItensBasicos<Embalagem>();
+            var saldos = RepositorioTechToys.ObterSaldosEstoque(nameof(Produto), nameof(Peca), nameof(MateriaPrima), nameof(Embalagem));
+            itensSemSaldo = ContarSemSaldo<Produto>(produtos, saldos) + ContarSemSaldo<Peca>(pecas, saldos)
+                + ContarSemSaldo<MateriaPrima>(materias, saldos) + ContarSemSaldo<Embalagem>(embalagens, saldos);
+
+            var vendas = RepositorioTechToys.ListarTodos<Venda>() ?? new List<Venda>();
+            vendasRecentes = vendas.OrderByDescending(v => v.Data_Hora).Take(5).ToList();
+            var hoje = DateTime.Today;
+            var inicio = hoje.AddDays(-6);
+            var vendasSemana = vendas.Where(v => v.Data_Hora.Date >= inicio && v.Data_Hora.Date <= hoje).ToList();
+            totalBrutoPeriodo = vendasSemana.Sum(v => v.Calcular_Lucro_Bruto());
+            vendasPorDia = Enumerable.Range(0, 7)
+                .Select(offset => inicio.AddDays(offset))
+                .Select(data => new VendaDia(data, vendasSemana.Where(v => v.Data_Hora.Date == data).Sum(v => v.Calcular_Lucro_Bruto())))
+                .ToList();
+        }
+        catch (Exception ex)
+        {
+            erro = "Confira a conexão com o banco de dados e tente atualizar a página.";
+            Console.Error.WriteLine($"Erro ao carregar dashboard: {ex}");
+        }
+        finally
+        {
+            carregando = false;
+        }
+    }
+
+    private static int ContarSemSaldo<T>(IEnumerable<T> itens, Dictionary<string, Dictionary<int, decimal>> saldos) where T : Item
+    {
+        var tipo = typeof(T).Name;
+        var porItem = saldos.GetValueOrDefault(tipo) ?? new Dictionary<int, decimal>();
+        return itens.Count(item => !porItem.TryGetValue(item.Id, out var quantidade) || quantidade <= 0);
+    }
+
+    private int AlturaBarra(double valor)
+    {
+        var maximo = vendasPorDia.Count == 0 ? 0 : vendasPorDia.Max(x => x.Valor);
+        if (maximo <= 0) return 3;
+        return Math.Max(3, (int)Math.Round(valor / maximo * 100));
     }
 }
