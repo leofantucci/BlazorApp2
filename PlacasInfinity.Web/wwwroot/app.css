@@ -1765,20 +1765,8 @@ h1:focus {
 }
 
 /* Brilho suave ao redor da seção */
-
 .how-it-works::before {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    inset: 0;
-
-    background: radial-gradient(
-        ellipse 75% 65% at 50% 35%,
-        rgba(0, 191, 216, 0.055),
-        transparent 75%
-    );
-
-    pointer-events: none;
+    display: none;
 }
 
 
