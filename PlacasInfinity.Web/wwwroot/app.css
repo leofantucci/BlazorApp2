@@ -1770,12 +1770,11 @@ h1:focus {
     content: "";
     position: absolute;
     z-index: -1;
-    inset: -120px -8vw -40px;
+    inset: 0;
 
     background: radial-gradient(
-        ellipse 70% 55% at 50% 30%,
-        rgba(0, 191, 216, 0.09),
-        rgba(0, 191, 216, 0.035) 45%,
+        ellipse 75% 65% at 50% 35%,
+        rgba(0, 191, 216, 0.055),
         transparent 75%
     );
 
@@ -1790,11 +1789,13 @@ h1:focus {
 }
 
 .how-heading h2 {
-    margin: 14px 0 10px;
+    margin: 14px 0 14px;
+    padding: 4px 8px 8px;
     color: #F7FBFF;
     font-size: clamp(38px, 5.2vw, 58px);
-    line-height: 1.05;
-    letter-spacing: -0.045em;
+    line-height: 1.18;
+    letter-spacing: -0.035em;
+    overflow: visible;
 }
 
 .how-heading h2 span {
@@ -2244,7 +2245,7 @@ h1:focus {
 }
 
 .store-contact strong {
-    color: #EAF AFA;
+    color: #EAFAFA;
 }
 
 .store-contact a {
