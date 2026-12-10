@@ -956,9 +956,15 @@ namespace Repositorio.Migrations
                     b.Property<DateTime>("Data_Hora")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<double>("Desconto").HasColumnType("double precision");
-                    b.Property<double>("Frete").HasColumnType("double precision");
-                    b.Property<string>("FormaPagamento").IsRequired().HasColumnType("text");
+                    b.Property<double>("Desconto")
+                        .HasColumnType("double precision");
+
+                    b.Property<string>("FormaPagamento")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<double>("Frete")
+                        .HasColumnType("double precision");
 
                     b.HasKey("Id");
 
@@ -1117,10 +1123,11 @@ namespace Repositorio.Migrations
                     b.Property<int>("Quantidade")
                         .HasColumnType("integer");
 
+                    b.Property<double?>("ValorUnitario")
+                        .HasColumnType("double precision");
+
                     b.Property<int?>("VendaId")
                         .HasColumnType("integer");
-
-                    b.Property<double>("ValorUnitario").HasColumnType("double precision");
 
                     b.HasKey("Id");
 
