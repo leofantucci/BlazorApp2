@@ -2910,80 +2910,209 @@ input:not([type=checkbox]):not([type=radio]), select, textarea,
 .sidebar .usuario-info p { line-height: 1.45; }
 .sidebar .usuario-info strong { overflow-wrap: anywhere; }
 
-@media (min-width: 768px) {
+@media (min-width: 992px) {
     .page { flex-direction: row !important; }
     .page > main { flex: 1 1 0; width: calc(100% - 272px); min-width: 0; }
     .sidebar { position: sticky !important; top: 0 !important; height: 100vh !important; align-self: flex-start; }
 }
 
-@media (max-width: 767.98px) {
+/* ========================================================
+   HEADER MOBILE / TABLET (até 991px)
+   Logo à esquerda, botão de menu à direita, header fixo no topo
+   e menu em painel suspenso com fundo escurecido.
+   ======================================================== */
+@media (max-width: 991.98px) {
+    :root { --header-mobile-altura: 64px; }
+
     .page { display: flex !important; flex-direction: column !important; }
     .page > main { width: 100% !important; max-width: 100% !important; min-width: 0; }
+
     .sidebar {
-        position: relative !important;
-        top: auto !important;
+        position: sticky !important;
+        top: 0 !important;
+        z-index: 1030 !important;
         flex: 0 0 auto !important;
         width: 100% !important;
         min-width: 0 !important;
         max-width: 100% !important;
-        height: auto !important;
+        height: var(--header-mobile-altura) !important;
         min-height: 0 !important;
         overflow: visible !important;
+        border-right: 0 !important;
+        box-shadow: 0 2px 14px rgba(0,0,0,.28) !important;
+        /* backdrop-filter/transform criariam um bloco de contenção e
+           impediriam o fundo escurecido (position: fixed) de cobrir a tela. */
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        transform: none !important;
+        filter: none !important;
     }
+
+    /* Barra do header */
     .sidebar .top-row {
-        height: 72px !important;
-        min-height: 72px !important;
-        max-height: 72px !important;
-        padding: 8px 64px !important;
+        position: relative !important;
+        z-index: 3 !important;
+        height: var(--header-mobile-altura) !important;
+        min-height: var(--header-mobile-altura) !important;
+        max-height: var(--header-mobile-altura) !important;
+        padding: 0 16px !important;
+        background: #073b46 !important;
+        border-bottom: 1px solid rgba(101,217,210,.14);
+    }
+    .sidebar .top-row .container-fluid {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        gap: 16px;
+        max-width: 1100px;
+        margin: 0 auto;
+    }
+
+    /* Logo à esquerda */
+    .sidebar .logo-link {
+        display: flex;
+        align-items: center;
+        flex: 0 1 auto;
+        min-width: 0;
+        height: 100%;
+        border-radius: 8px;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .sidebar .logo-link:focus-visible {
+        outline: 3px solid var(--ui-accent-hover, #65d9d2);
+        outline-offset: 2px;
     }
     .sidebar .logo-topo {
-        max-width: 142px !important;
-        max-height: 54px !important;
+        position: static !important;
+        transform: none !important;
+        width: auto !important;
+        height: 46px !important;
+        max-width: 132px !important;
+        max-height: 46px !important;
+        margin: 0 !important;
     }
-    .sidebar label.navbar-toggler {
-        display: flex !important;
-        right: 12px !important;
-        width: 42px !important;
-        height: 42px !important;
-    }
-    .sidebar input#navbar-toggle-checkbox:checked + .nav-scrollable { display: block !important; }
-    .sidebar .nav-scrollable {
-        display: none !important;
-        width: 100% !important;
-        height: auto !important;
-        max-height: min(72vh, 580px) !important;
-        overflow-x: hidden !important;
-        overflow-y: auto !important;
-        padding: 8px 10px 16px !important;
-        border-top: 1px solid rgba(101,217,210,.12);
-        box-shadow: 0 12px 22px rgba(0,0,0,.18);
-    }
-    .sidebar .nav-item { padding: 2px 0 !important; }
-    .sidebar .nav-item > .nav-link,
-    .sidebar .nav-item .nav-group > summary,
-    .sidebar .nav-item form > button { min-height: 46px !important; }
-    .sidebar .nav-section-label { padding: 14px 12px 6px !important; }
-    .sidebar .submenu { margin-left: 13px !important; }
-    .sidebar .usuario-info { margin: 14px 2px 4px !important; }
 
-    /* Ícone único, alinhado ao centro do botão; sem o hamburger duplicado do Bootstrap. */
+    /* Botão de menu à direita */
+    .sidebar label.navbar-toggler,
+    .sidebar label.posicao-toggle-mobile {
+        display: inline-flex !important;
+        position: relative !important;
+        inset: auto !important;
+        transform: none !important;
+        flex: 0 0 auto !important;
+        width: 44px !important;
+        height: 44px !important;
+        margin: 0 !important;
+        border-radius: 12px !important;
+        border: 1px solid rgba(101,217,210,.24) !important;
+        background: rgba(101,217,210,.08) !important;
+        transition: background-color .18s ease, border-color .18s ease;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .sidebar label.navbar-toggler:hover,
+    .sidebar label.navbar-toggler:active {
+        background: rgba(101,217,210,.16) !important;
+        border-color: rgba(101,217,210,.4) !important;
+    }
+    .sidebar:has(input#navbar-toggle-checkbox:checked) label.navbar-toggler {
+        background: rgba(101,217,210,.18) !important;
+        border-color: rgba(101,217,210,.45) !important;
+    }
+
+    /* Hamburger vira "X" quando aberto */
     .sidebar:has(input#navbar-toggle-checkbox:checked) label .menu-hamburger { background: transparent; }
     .sidebar:has(input#navbar-toggle-checkbox:checked) label .menu-hamburger::before { top: 0; transform: rotate(45deg); }
     .sidebar:has(input#navbar-toggle-checkbox:checked) label .menu-hamburger::after { top: 0; transform: rotate(-45deg); }
+
+    /* Painel do menu: abre abaixo do header, sobre o conteúdo */
+    .sidebar .nav-scrollable {
+        display: none !important;
+        position: absolute !important;
+        z-index: 2 !important;
+        top: 100% !important;
+        left: 0;
+        right: 0;
+        width: 100% !important;
+        height: auto !important;
+        max-height: calc(100vh - var(--header-mobile-altura)) !important;
+        max-height: calc(100dvh - var(--header-mobile-altura)) !important;
+        overflow-x: hidden !important;
+        overflow-y: auto !important;
+        overscroll-behavior: contain;
+        padding: 8px 12px 20px !important;
+        background: #052f38 !important;
+        border-top: 0;
+        box-shadow: 0 18px 30px rgba(0,0,0,.35);
+    }
+    .sidebar input#navbar-toggle-checkbox:checked ~ .nav-scrollable {
+        display: block !important;
+        animation: menu-mobile-entrada .2s ease-out !important;
+    }
+
+    /* Fundo escurecido: toque fora fecha o menu */
+    .sidebar .menu-backdrop {
+        display: none;
+        position: fixed;
+        z-index: 1;
+        inset: var(--header-mobile-altura) 0 0 0;
+        margin: 0;
+        background: rgba(2, 20, 25, .55);
+        backdrop-filter: blur(2px);
+        -webkit-backdrop-filter: blur(2px);
+        cursor: pointer;
+    }
+    .sidebar input#navbar-toggle-checkbox:checked ~ .menu-backdrop {
+        display: block;
+        animation: menu-backdrop-entrada .2s ease-out;
+    }
+
+    /* Trava a rolagem da página enquanto o menu está aberto */
+    html:has(#navbar-toggle-checkbox:checked),
+    body:has(#navbar-toggle-checkbox:checked) { overflow: hidden; }
+
+    .sidebar .nav-item { padding: 2px 0 !important; }
+    .sidebar .nav-item > .nav-link,
+    .sidebar .nav-item .nav-group > summary,
+    .sidebar .nav-item form > button { min-height: 48px !important; }
+    .sidebar .nav-section-label { padding: 14px 12px 6px !important; }
+    .sidebar .submenu { margin-left: 13px !important; }
+    .sidebar .usuario-info { margin: 14px 2px 4px !important; }
+}
+
+/* Tablet: menu como painel centralizado com largura confortável */
+@media (min-width: 640px) and (max-width: 991.98px) {
+    :root { --header-mobile-altura: 70px; }
+    .sidebar .top-row { padding: 0 24px !important; }
+    .sidebar .logo-topo { height: 50px !important; max-height: 50px !important; max-width: 150px !important; }
+    .sidebar .nav-scrollable {
+        left: auto;
+        right: 16px;
+        width: min(380px, calc(100% - 32px)) !important;
+        max-height: calc(100dvh - var(--header-mobile-altura) - 16px) !important;
+        margin-top: 8px;
+        border: 1px solid rgba(101,217,210,.16);
+        border-radius: 16px;
+    }
 }
 
 @media (max-width: 380px) {
-    .sidebar .top-row { padding-inline: 58px !important; }
-    .sidebar .logo-topo { max-width: 128px !important; }
+    .sidebar .top-row { padding: 0 12px !important; }
+    .sidebar .logo-topo { height: 42px !important; max-height: 42px !important; max-width: 116px !important; }
     .sidebar .nav-scrollable { padding-inline: 8px !important; }
 }
 
-/* Posicionamento do botão de menu à direita */
-@media (max-width: 640.98px) {
-    .posicao-toggle-mobile,
-    .navbar-toggler {
-        position: absolute !important;
-        right: 3rem !important;
-        left: auto !important;
-    }
+/* Menu lateral fixo no desktop: sem backdrop nem botão */
+@media (min-width: 992px) {
+    .sidebar .menu-backdrop { display: none !important; }
+    .sidebar .logo-link { display: contents; }
+}
+
+@keyframes menu-mobile-entrada {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+@keyframes menu-backdrop-entrada {
+    from { opacity: 0; }
+    to { opacity: 1; }
 }

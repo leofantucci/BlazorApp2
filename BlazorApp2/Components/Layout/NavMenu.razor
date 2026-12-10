@@ -1,20 +1,27 @@
-<div class="top-row ps-3 navbar navbar-dark">
-    <div class="container-fluid d-flex justify-content-center align-items-center">
-        <img class="navbar-brand navbar-texto-1 logo-topo"
-             src="Media/InfinityIcon.webp"
-             alt="Infinity Soluções" />
+@implements IDisposable
+@inject NavigationManager Navigation
 
-        <label class="navbar-toggler d-md-none posicao-toggle-mobile"
+<div class="top-row ps-3 navbar navbar-dark">
+    <div class="container-fluid topo-container">
+        <a href="/" class="logo-link" aria-label="Infinity Soluções - ir para o início">
+            <img class="navbar-brand navbar-texto-1 logo-topo"
+                 src="Media/InfinityIcon.webp"
+                 alt="Infinity Soluções" />
+        </a>
+
+        <label class="navbar-toggler d-lg-none posicao-toggle-mobile"
                for="navbar-toggle-checkbox"
-               aria-label="Abrir ou fechar menu">
+               title="@(menuAberto ? "Fechar menu" : "Abrir menu")"
+               aria-label="@(menuAberto ? "Fechar menu" : "Abrir menu")"
+               aria-controls="menu-principal">
             <span class="menu-hamburger" aria-hidden="true"></span>
         </label>
     </div>
 </div>
 
-<input type="checkbox" id="navbar-toggle-checkbox" class="navbar-toggler" />
+<input type="checkbox" id="navbar-toggle-checkbox" class="navbar-toggler" @bind="menuAberto" />
 
-<div class="nav-scrollable">
+<div class="nav-scrollable" id="menu-principal">
     <nav class="nav flex-column" aria-label="Navegação principal">
         <AuthorizeView Roles="admin, gerente, funcionario" Context="menuAuthState">
             <Authorized>
@@ -187,3 +194,26 @@
         </AuthorizeView>
     </nav>
 </div>
+
+<label for="navbar-toggle-checkbox" class="menu-backdrop" aria-hidden="true"></label>
+
+@code {
+    private bool menuAberto;
+
+    protected override void OnInitialized()
+    {
+        Navigation.LocationChanged += FecharMenuAoNavegar;
+    }
+
+    private void FecharMenuAoNavegar(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+    {
+        if (!menuAberto) return;
+        menuAberto = false;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        Navigation.LocationChanged -= FecharMenuAoNavegar;
+    }
+}
