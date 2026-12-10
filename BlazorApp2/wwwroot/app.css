@@ -3019,9 +3019,10 @@ input:not([type=checkbox]):not([type=radio]), select, textarea,
     .sidebar .menu-alca-botao {
         display: inline-flex;
         align-items: center;
-        gap: 6px;
+        justify-content: center;
+        width: 44px;
         height: 22px;
-        padding: 0 14px 0 11px;
+        padding: 0;
         border: 1px solid rgba(101,217,210,.24);
         border-radius: 999px;
         background: rgba(101,217,210,.08);
@@ -3041,8 +3042,9 @@ input:not([type=checkbox]):not([type=radio]), select, textarea,
         height: 14px;
         margin: 0;
         top: 0;
-        font-size: .8rem;
+        font-size: .7rem;
         line-height: 1;
+        transform-origin: 50% 50%;
         color: var(--ui-accent-hover, #65d9d2);
         transition: transform .25s ease;
     }
@@ -3052,16 +3054,12 @@ input:not([type=checkbox]):not([type=radio]), select, textarea,
     }
     .sidebar .menu-alca:active .menu-alca-botao { transform: scale(.96); }
 
-    .sidebar .menu-alca-texto-fechar { display: none; }
-
-    /* Aberto: seta aponta para cima e o texto vira "Fechar" */
+    /* Aberto: seta aponta para cima */
     .sidebar:has(input#navbar-toggle-checkbox:checked) .menu-alca-botao {
         background: rgba(101,217,210,.18);
         border-color: rgba(101,217,210,.45);
     }
     .sidebar:has(input#navbar-toggle-checkbox:checked) .menu-alca .menu-alca-icone { transform: rotate(180deg); }
-    .sidebar:has(input#navbar-toggle-checkbox:checked) .menu-alca-texto-abrir { display: none; }
-    .sidebar:has(input#navbar-toggle-checkbox:checked) .menu-alca-texto-fechar { display: inline; }
 
     /* Painel do menu: abre abaixo do header, sobre o conteúdo */
     .sidebar .nav-scrollable {
