@@ -1,4 +1,4 @@
-@page "/vendas/visualizar/{id:int}/mais-detalhes"
+﻿@page "/vendas/visualizar/{id:int}/mais-detalhes"
 @rendermode InteractiveServer
 @attribute [Authorize(Roles = "admin, gerente, funcionario")]
 
@@ -42,10 +42,11 @@
                     <td>@venda.Data_Hora.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
                     <td>@venda.Cliente?.Id</td>
                     <td>@(venda.Cliente?.Nome ?? "Cliente não informado")</td>
-                    <td>R$ @venda.Calcular_Lucro_Bruto().ToString("F2")</td>
+                    <td>@venda.Calcular_Total().ToString("C2")</td>
                     <td>R$ @venda.Calcular_Gasto_Total().ToString("F2")</td>
                     <td>R$ @venda.Calcular_Lucro_Liquido().ToString("F2")</td>
                 </tr>
+                <tr><td colspan="4">Pagamento: @venda.FormaPagamento</td><td>Desconto: @venda.Desconto.ToString("C2")</td><td>Frete: @venda.Frete.ToString("C2")</td><td>Total: @venda.Calcular_Total().ToString("C2")</td></tr>
             </tbody>
         </table>
 
@@ -70,8 +71,8 @@
                         <tr>
                             <td>@item.ProdutoId</td>
                             <td>@(item.Produto?.Nome ?? "Produto não informado")</td>
-                            <td>@item.Quantidade.ToString("F1")</td>
-                            <td>R$ @(item.Produto?.Valor_Venda.ToString("F2") ?? "0,00")</td>
+                            <td>@item.Quantidade.ToString("N0")</td>
+                            <td>R$ @((item.ValorUnitario ?? item.Produto?.Valor_Venda ?? 0).ToString("F2"))</td>
                             <td>R$ @item.Calcular_Custo_Producao().ToString("F2")</td>
                             <td>R$ @item.Calcular_Subtotal().ToString("F2")</td>
                         </tr>

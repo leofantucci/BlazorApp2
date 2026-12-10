@@ -1,3 +1,4 @@
+﻿using System.Globalization;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -15,6 +16,12 @@ using BlazorApp2.Components;
 using BlazorApp2.Services;
 
 DatabaseEnvironment.Load();
+
+var culturaPtBr = CultureInfo.GetCultureInfo("pt-BR");
+CultureInfo.DefaultThreadCurrentCulture = culturaPtBr;
+CultureInfo.DefaultThreadCurrentUICulture = culturaPtBr;
+CultureInfo.CurrentCulture = culturaPtBr;
+CultureInfo.CurrentUICulture = culturaPtBr;
 
 var builder = WebApplication.CreateBuilder(args);
 

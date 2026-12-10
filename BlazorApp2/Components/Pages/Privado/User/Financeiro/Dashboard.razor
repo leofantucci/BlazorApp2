@@ -1,4 +1,4 @@
-@page "/financeiro/dashboard"
+﻿@page "/financeiro/dashboard"
 @rendermode InteractiveServer
 @attribute [Authorize(Roles = "admin, gerente")]
 
@@ -49,7 +49,7 @@
             <div class="col-md-3">
                 <div class="card p-3">
                     <small>Margem Média</small>
-                    <h4 class="mb-0">@MargemMedia.ToString("N1") %</h4>
+                    <h4 class="mb-0">@MargemMedia.ToString("N1")%</h4>
                 </div>
             </div>
             <div class="col-md-3">
@@ -125,7 +125,7 @@
                         <td>R$ @p.Valor_Venda.ToString("N2")</td>
                         <td>R$ @custo.ToString("N2")</td>
                         <td class="text-success">R$ @lucro.ToString("N2")</td>
-                        <td>@margem.ToString("N1") %</td>
+                        <td>@margem.ToString("N1")%</td>
                     </tr>
                 }
             </tbody>

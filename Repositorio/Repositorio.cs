@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.EntityFrameworkCore;
@@ -886,7 +886,8 @@ namespace Repositorio
                     {
                         ProdutoId = produto.Id,
                         Produto = produto,
-                        Quantidade = linha.Quantidade
+                        Quantidade = linha.Quantidade,
+                        ValorUnitario = produto.Valor_Venda
                     });
                 }
             }
@@ -918,7 +919,7 @@ namespace Repositorio
             return (itensResultantes, embalagensResultantes);
         }
 
-        public Venda CadastrarVendaSobDemanda(int clienteId, List<ItemQuantidadeInput> produtos, List<ItemQuantidadeInput>? embalagens, DateTime dataHora)
+        public Venda CadastrarVendaSobDemanda(int clienteId, List<ItemQuantidadeInput> produtos, List<ItemQuantidadeInput>? embalagens, DateTime dataHora, string formaPagamento = "Não informado", double desconto = 0, double frete = 0)
         {
             if (clienteId <= 0)
                 throw new ArgumentException("Selecione um cliente válido.");
@@ -936,6 +937,9 @@ namespace Repositorio
                 Cliente = cliente,
                 ItensVenda = itensProcessados,
                 EmbalagensVenda = embalagensProcessadas,
+                FormaPagamento = formaPagamento,
+                Desconto = desconto,
+                Frete = frete,
                 Data_Hora = dataHora.Kind == DateTimeKind.Unspecified ? DateTime.SpecifyKind(dataHora, DateTimeKind.Utc) : dataHora.ToUniversalTime()
             };
 
@@ -950,7 +954,7 @@ namespace Repositorio
             return venda;
         }
 
-        public void AtualizarVendaSobDemanda(int vendaId, int clienteId, List<ItemQuantidadeInput> novosProdutos, List<ItemQuantidadeInput>? novasEmbalagens, DateTime dataHora)
+        public void AtualizarVendaSobDemanda(int vendaId, int clienteId, List<ItemQuantidadeInput> novosProdutos, List<ItemQuantidadeInput>? novasEmbalagens, DateTime dataHora, string? formaPagamento = null, double? desconto = null, double? frete = null)
         {
             ExigirPapel("admin", "gerente");
             if (vendaId <= 0 || clienteId <= 0)
@@ -995,6 +999,9 @@ namespace Repositorio
             venda.Cliente = cliente;
             venda.ItensVenda = itensProcessados;
             venda.EmbalagensVenda = embalagensProcessadas;
+            if (formaPagamento is not null) venda.FormaPagamento = formaPagamento;
+            if (desconto.HasValue) venda.Desconto = desconto.Value;
+            if (frete.HasValue) venda.Frete = frete.Value;
             venda.Data_Hora = dataHora.Kind == DateTimeKind.Unspecified ? DateTime.SpecifyKind(dataHora, DateTimeKind.Utc) : dataHora.ToUniversalTime();
 
             db.SaveChanges();

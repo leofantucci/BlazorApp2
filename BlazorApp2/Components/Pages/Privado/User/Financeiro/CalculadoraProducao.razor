@@ -1,4 +1,4 @@
-@page "/calculadora-producao"
+﻿@page "/calculadora-producao"
 @rendermode InteractiveServer
 @attribute [Authorize(Roles = "admin, gerente")]
 @using TechToysDominio
@@ -56,7 +56,7 @@
                     <tbody>
                     @foreach (var linha in LinhasReceita)
                     {
-                        <tr><td><strong>@linha.Nome</strong><div class="small text-muted">@linha.Unidade</div></td><td>@linha.Necessario.ToString("N3")</td><td>@linha.Disponivel.ToString("N3")</td><td>@linha.Status</td></tr>
+                        <tr><td><strong>@linha.Nome</strong><div class="small text-muted">@linha.Unidade</div></td><td>@FormatarQuantidade(linha.Necessario, linha.Unidade)</td><td>@FormatarQuantidade(linha.Disponivel, linha.Unidade)</td><td>@linha.Status</td></tr>
                     }
                     </tbody></table></div>
                 <div class="row g-3 mt-2">
@@ -101,6 +101,7 @@
     private double LucroUnitario => (produto?.Valor_Venda ?? 0) - CustoUnitario;
     private double Lucro => Faturamento - CustoTotal;
     private List<LinhaReceita> LinhasReceita => MontarLinhas();
+    private static string FormatarQuantidade(double valor, string unidade) => unidade.StartsWith("un", StringComparison.OrdinalIgnoreCase) ? valor.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("pt-BR")) : valor.ToString("0.##", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"));
 
     protected override void OnInitialized()
     {

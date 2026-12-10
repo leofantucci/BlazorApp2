@@ -1,4 +1,4 @@
-@page "/vendas/visualizar"
+﻿@page "/vendas/visualizar"
 @rendermode InteractiveServer
 @attribute [Authorize(Roles = "admin, gerente, funcionario")]
 
@@ -50,7 +50,7 @@
                                 {
                                     <div>
                                         <strong>@(prod.Quantidade)x</strong> @(prod.Produto?.Nome ?? "Produto não informado")
-                                        <span class="text-muted">(R$ @(prod.Produto?.Valor_Venda.ToString("F2") ?? "0,00"))</span>
+                                        <span class="text-muted">(@((prod.ValorUnitario ?? prod.Produto?.Valor_Venda ?? 0).ToString("C2")))</span>
                                     </div>
                                 }
                             }
@@ -75,7 +75,7 @@
                                 <span class="text-muted">Sem embalagem</span>
                             }
                         </td>
-                        <td>@item.Calcular_Lucro_Bruto().ToString("F2")</td>
+                        <td>@item.Calcular_Total().ToString("C2")</td>
                     </tr>
                 }
             </tbody>

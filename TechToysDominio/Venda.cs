@@ -9,12 +9,18 @@ namespace TechToysDominio
         public int Id { get; set; }
         public Cliente Cliente { get; set; } = null!;
         public DateTime Data_Hora { get; set; }
+        public string FormaPagamento { get; set; } = "Não informado";
+        public double Desconto { get; set; }
+        public double Frete { get; set; }
+
+        public double Calcular_Subtotal() => ItensVenda?.Sum(i => i.Calcular_Subtotal()) ?? 0;
+        public double Calcular_Total() => Math.Max(0, Calcular_Subtotal() - Desconto + Frete);
         public List<VendaItem> ItensVenda { get; set; } = new();
         public List<VendaEmbalagem> EmbalagensVenda { get; set; } = new();
 
         public double Calcular_Lucro_Bruto()
         {
-            return ItensVenda?.Sum(i => i.Calcular_Subtotal()) ?? 0;
+            return Calcular_Total();
         }
 
         public double Calcular_Custo_Producao()
@@ -34,7 +40,7 @@ namespace TechToysDominio
 
         public double Calcular_Lucro_Liquido()
         {
-            return Calcular_Lucro_Bruto() - Calcular_Gasto_Total();
+            return Calcular_Total() - Calcular_Gasto_Total();
         }
     }
 }

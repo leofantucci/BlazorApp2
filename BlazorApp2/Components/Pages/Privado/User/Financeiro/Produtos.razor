@@ -1,4 +1,4 @@
-@page "/financeiro/produtos"
+﻿@page "/financeiro/produtos"
 @rendermode InteractiveServer
 @attribute [Authorize(Roles = "admin, gerente, funcionario")]
 
@@ -54,9 +54,9 @@
                             R$ @lucro.ToString("N2")
                         </td>
                         <td class="@(margem >= 40 ? "text-success" : margem >= 0 ? "text-warning" : "text-danger")">
-                            @margem.ToString("N1") %
+                            @margem.ToString("N1")%
                         </td>
-                        <td>@estoqueAtual</td>
+                        <td>@estoqueAtual.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"))</td>
                         <td>R$ @valorEstoque.ToString("N2")</td>
                     </tr>
                 }

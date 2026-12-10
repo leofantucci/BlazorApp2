@@ -1,4 +1,4 @@
-@page "/vendas/cadastrar"
+﻿@page "/vendas/cadastrar"
 @rendermode InteractiveServer
 @attribute [Authorize(Roles = "admin, gerente, funcionario")]
 
@@ -59,16 +59,14 @@
         <table class="table table-bordered align-middle w-100">
             <thead>
                 <tr>
-                    <th style="width: 60%;">Produto</th>
-                    <th style="width: 20%;">Quantidade</th>
-                    <th style="width: 20%;">Ação</th>
+                    <th>Produto</th><th>Preço unit.</th><th>Quantidade</th><th>Subtotal</th><th>Ação</th>
                 </tr>
             </thead>
             <tbody>
                 @if (itensProdutos.Count == 0)
                 {
                     <tr>
-                        <td colspan="3" class="text-center text-muted">Nenhum produto adicionado. Clique em "+ Adicionar Produto".</td>
+                        <td colspan="5" class="text-center text-muted">Nenhum produto adicionado. Clique em "+ Adicionar Produto".</td>
                     </tr>
                 }
                 else
@@ -85,10 +83,9 @@
                                     }
                                 </select>
                             </td>
-                            <td>
-                                <!-- CLASSE input-quantidade ADICIONADA AQUI -->
-                                <input class="entrada form-control input-quantidade" type="number" min="1" @bind="item.Quantidade" />
-                            </td>
+                            <td>@FormatarMoeda(PrecoProduto(item.ItemId))</td>
+                            <td><input class="entrada form-control input-quantidade" type="number" min="1" @bind="item.Quantidade" /></td>
+                            <td>@FormatarMoeda(PrecoProduto(item.ItemId) * item.Quantidade)</td>
                             <td class="text-center">
                                 <button type="button" class="btn btn-sm btn-danger" @onclick="() => RemoverProduto(item)">Remover</button>
                             </td>
@@ -97,6 +94,20 @@
                 }
             </tbody>
         </table>
+
+        <div class="row g-3 mt-2">
+            <div class="col-md-4"><label class="form-label">Data da venda</label><input class="entrada form-control" type="datetime-local" @bind="dataVenda" /></div>
+            <div class="col-md-4"><label class="form-label">Forma de pagamento</label><select class="entrada form-select" @bind="formaPagamento"><option>PIX</option><option>Dinheiro</option><option>Cartão de crédito</option><option>Cartão de débito</option><option>Transferência</option><option>Boleto</option><option>A combinar</option></select></div>
+            <div class="col-md-2"><label class="form-label">Desconto (R$)</label><input class="entrada form-control" type="number" min="0" step="0.01" @bind="desconto" /></div>
+            <div class="col-md-2"><label class="form-label">Frete (R$)</label><input class="entrada form-control" type="number" min="0" step="0.01" @bind="frete" /></div>
+        </div>
+        <div class="mt-3 p-3 border rounded">
+            <div class="d-flex justify-content-between"><span>Subtotal dos produtos</span><strong>@FormatarMoeda(SubtotalProdutos)</strong></div>
+            <div class="d-flex justify-content-between"><span>Custo das embalagens (interno)</span><strong>@FormatarMoeda(SubtotalEmbalagens)</strong></div>
+            <div class="d-flex justify-content-between"><span>Desconto</span><strong>- @FormatarMoeda(desconto)</strong></div>
+            <div class="d-flex justify-content-between"><span>Frete</span><strong>+ @FormatarMoeda(frete)</strong></div>
+            <hr /><div class="d-flex justify-content-between fs-5"><strong>Total da venda</strong><strong>@FormatarMoeda(TotalVenda)</strong></div>
+        </div>
 
         <!-- ÁREA 2: EMBALAGENS -->
         <div class="d-flex justify-content-between align-items-center mt-4 mb-2 w-100">
@@ -165,6 +176,15 @@
 
     private string mensagem = string.Empty;
     private bool operacaoSucesso;
+    private DateTime dataVenda = DateTime.Now;
+    private string formaPagamento = "PIX";
+    private double desconto;
+    private double frete;
+    private double SubtotalProdutos => itensProdutos.Sum(x => PrecoProduto(x.ItemId) * x.Quantidade);
+    private double SubtotalEmbalagens => itensEmbalagens.Sum(x => embalagens.FirstOrDefault(e => e.Id == x.ItemId)?.Preco * x.Quantidade ?? 0);
+    private double TotalVenda => Math.Max(0, SubtotalProdutos - desconto + frete);
+    private double PrecoProduto(int id) => produtos.FirstOrDefault(x => x.Id == id)?.Valor_Venda ?? 0;
+    private static string FormatarMoeda(double valor) => valor.ToString("C2", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"));
 
     protected override void OnInitialized()
     {
@@ -208,13 +228,23 @@
             return;
         }
 
+        if (desconto < 0 || frete < 0 || desconto > SubtotalProdutos)
+        {
+            mensagem = "Confira os valores de desconto e frete.";
+            return;
+        }
+
         try
         {
-            RepositorioTechToys.CadastrarVendaSobDemanda(idCliente, itensProdutos, itensEmbalagens, DateTime.UtcNow);
+            RepositorioTechToys.CadastrarVendaSobDemanda(idCliente, itensProdutos, itensEmbalagens, dataVenda.ToUniversalTime(), formaPagamento, desconto, frete);
 
             operacaoSucesso = true;
             mensagem = "Venda cadastrada e estoque atualizado com sucesso.";
             idCliente = 0;
+            dataVenda = DateTime.Now;
+            formaPagamento = "PIX";
+            desconto = 0;
+            frete = 0;
             itensProdutos.Clear();
             itensEmbalagens.Clear();
             AdicionarProduto();

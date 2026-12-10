@@ -1,4 +1,4 @@
-@page "/financeiro/vendas"
+﻿@page "/financeiro/vendas"
 @rendermode InteractiveServer
 @attribute [Authorize(Roles = "admin, gerente, funcionario")]
 
@@ -50,7 +50,7 @@
                         <td class="@(lucro >= 0 ? "text-success fw-bold" : "text-danger fw-bold")">
                             R$ @lucro.ToString("N2")
                         </td>
-                        <td>@margem.ToString("N1") %</td>
+                        <td>@margem.ToString("N1")%</td>
                     </tr>
                 }
             </tbody>
