@@ -388,7 +388,7 @@ td, th {
     justify-content: center;
     font-size: 21px;
     margin-top: 3%;
-    
+
 }
 
 .btn-secondary:hover {
@@ -1058,9 +1058,9 @@ body {
     min-height: 100vh;
     color: var(--tt-text);
     background:
-        radial-gradient(ellipse at 12% 8%, rgba(0, 191, 216, .14), transparent 34%),
-        radial-gradient(ellipse at 88% 82%, rgba(8, 126, 139, .22), transparent 38%),
-        linear-gradient(135deg, #062f38 0%, #073b46 48%, #042a33 100%);
+            radial-gradient(ellipse at 12% 8%, rgba(0, 191, 216, .14), transparent 34%),
+            radial-gradient(ellipse at 88% 82%, rgba(8, 126, 139, .22), transparent 38%),
+            linear-gradient(135deg, #062f38 0%, #073b46 48%, #042a33 100%);
     background-attachment: fixed;
     font-family: Inter, "Segoe UI", Helvetica, Arial, sans-serif;
     letter-spacing: .005em;
@@ -2433,14 +2433,14 @@ pre, code { max-width: 100%; overflow-wrap: anywhere; }
 .container-personalizado-2.placas-nfc-menu{justify-content:center;align-items:stretch;margin-inline:auto}
 .container-personalizado-2.placas-nfc-menu .card-personalizado-3{margin-inline:auto}
 @media(max-width:576px){
- .infinity-table-toolbar{align-items:stretch;padding:12px;gap:12px}
- .infinity-table-controls{align-items:flex-start;flex-direction:column;gap:9px}
- .infinity-export-wrap,.infinity-export-button{width:100%}
- .infinity-export-menu{left:0;right:auto;width:100%;min-width:0}
- .infinity-pagination{align-items:stretch;flex-direction:column;padding:12px;gap:11px}
- .infinity-pagination-summary{display:block;max-width:100%}
- .infinity-pagination-actions{width:100%;justify-content:space-between}
- .btn-voltar-visao{margin-top:1.5rem!important}
+    .infinity-table-toolbar{align-items:stretch;padding:12px;gap:12px}
+    .infinity-table-controls{align-items:flex-start;flex-direction:column;gap:9px}
+    .infinity-export-wrap,.infinity-export-button{width:100%}
+    .infinity-export-menu{left:0;right:auto;width:100%;min-width:0}
+    .infinity-pagination{align-items:stretch;flex-direction:column;padding:12px;gap:11px}
+    .infinity-pagination-summary{display:block;max-width:100%}
+    .infinity-pagination-actions{width:100%;justify-content:space-between}
+    .btn-voltar-visao{margin-top:1.5rem!important}
 }
 
 
@@ -2696,7 +2696,7 @@ input:not([type=checkbox]):not([type=radio]), select, textarea,
 }
 
 .sidebar .top-row .container-fluid {
-    position: relative;
+    position: relative !important;
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
@@ -2738,7 +2738,7 @@ input:not([type=checkbox]):not([type=radio]), select, textarea,
     margin: 0 !important;
     padding: 0 !important;
     top: 50% !important;
-    right: 12px !important;
+    right: 2px !important;
     left: auto !important;
     transform: translateY(-50%) !important;
     border: 1px solid rgba(101,217,210,.22) !important;
@@ -2976,4 +2976,14 @@ input:not([type=checkbox]):not([type=radio]), select, textarea,
     .sidebar .top-row { padding-inline: 58px !important; }
     .sidebar .logo-topo { max-width: 128px !important; }
     .sidebar .nav-scrollable { padding-inline: 8px !important; }
+}
+
+/* Posicionamento do botão de menu à direita */
+@media (max-width: 640.98px) {
+    .posicao-toggle-mobile,
+    .navbar-toggler {
+        position: absolute !important;
+        right: 3rem !important;
+        left: auto !important;
+    }
 }
