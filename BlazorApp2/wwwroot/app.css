@@ -2720,6 +2720,9 @@ input:not([type=checkbox]):not([type=radio]), select, textarea,
     transform: translate(-50%, -50%) !important;
 }
 
+/* Alça do menu (só aparece no mobile/tablet). */
+.sidebar .menu-alca { display: none !important; }
+
 /* O checkbox controla o menu, mas não deve aparecer na tela. */
 .sidebar input#navbar-toggle-checkbox {
     display: none !important;
@@ -2918,11 +2921,15 @@ input:not([type=checkbox]):not([type=radio]), select, textarea,
 
 /* ========================================================
    HEADER MOBILE / TABLET (até 991px)
-   Logo à esquerda, botão de menu à direita, header fixo no topo
-   e menu em painel suspenso com fundo escurecido.
+   Logo centralizada, alça com seta logo abaixo do header e
+   menu que desce a partir dela, com fundo escurecido.
    ======================================================== */
 @media (max-width: 991.98px) {
-    :root { --header-mobile-altura: 64px; }
+    :root {
+        --header-mobile-logo: 60px;
+        --menu-alca-altura: 30px;
+        --header-mobile-altura: calc(var(--header-mobile-logo) + var(--menu-alca-altura));
+    }
 
     .page { display: flex !important; flex-direction: column !important; }
     .page > main { width: 100% !important; max-width: 100% !important; min-width: 0; }
@@ -2952,9 +2959,9 @@ input:not([type=checkbox]):not([type=radio]), select, textarea,
     .sidebar .top-row {
         position: relative !important;
         z-index: 3 !important;
-        height: var(--header-mobile-altura) !important;
-        min-height: var(--header-mobile-altura) !important;
-        max-height: var(--header-mobile-altura) !important;
+        height: var(--header-mobile-logo) !important;
+        min-height: var(--header-mobile-logo) !important;
+        max-height: var(--header-mobile-logo) !important;
         padding: 0 16px !important;
         background: #073b46 !important;
         border-bottom: 1px solid rgba(101,217,210,.14);
@@ -2963,13 +2970,13 @@ input:not([type=checkbox]):not([type=radio]), select, textarea,
         display: flex !important;
         flex-wrap: nowrap !important;
         align-items: center !important;
-        justify-content: space-between !important;
+        justify-content: center !important;
         gap: 16px;
         max-width: 1100px;
         margin: 0 auto;
     }
 
-    /* Logo à esquerda */
+    /* Logo centralizada */
     .sidebar .logo-link {
         display: flex;
         align-items: center;
@@ -2987,43 +2994,74 @@ input:not([type=checkbox]):not([type=radio]), select, textarea,
         position: static !important;
         transform: none !important;
         width: auto !important;
-        height: 46px !important;
-        max-width: 132px !important;
-        max-height: 46px !important;
+        height: 44px !important;
+        max-width: 140px !important;
+        max-height: 44px !important;
         margin: 0 !important;
     }
 
-    /* Botão de menu à direita */
-    .sidebar label.navbar-toggler,
-    .sidebar label.posicao-toggle-mobile {
-        display: inline-flex !important;
-        position: relative !important;
-        inset: auto !important;
-        transform: none !important;
-        flex: 0 0 auto !important;
-        width: 44px !important;
-        height: 44px !important;
-        margin: 0 !important;
-        border-radius: 12px !important;
-        border: 1px solid rgba(101,217,210,.24) !important;
-        background: rgba(101,217,210,.08) !important;
-        transition: background-color .18s ease, border-color .18s ease;
+    /* Alça com seta: abre/fecha o menu para baixo */
+    .sidebar .menu-alca {
+        position: relative;
+        z-index: 3;
+        display: flex !important;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        height: var(--menu-alca-altura);
+        margin: 0;
+        background: #052f38;
+        border-bottom: 1px solid rgba(101,217,210,.14);
+        cursor: pointer;
+        user-select: none;
         -webkit-tap-highlight-color: transparent;
     }
-    .sidebar label.navbar-toggler:hover,
-    .sidebar label.navbar-toggler:active {
-        background: rgba(101,217,210,.16) !important;
-        border-color: rgba(101,217,210,.4) !important;
+    .sidebar .menu-alca-botao {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 22px;
+        padding: 0 14px 0 11px;
+        border: 1px solid rgba(101,217,210,.24);
+        border-radius: 999px;
+        background: rgba(101,217,210,.08);
+        color: #d9f5f3;
+        font-size: .7rem;
+        font-weight: 600;
+        letter-spacing: .08em;
+        line-height: 1;
+        text-transform: uppercase;
+        transition: background-color .18s ease, border-color .18s ease, transform .18s ease;
     }
-    .sidebar:has(input#navbar-toggle-checkbox:checked) label.navbar-toggler {
-        background: rgba(101,217,210,.18) !important;
-        border-color: rgba(101,217,210,.45) !important;
+    .sidebar .menu-alca .menu-alca-icone {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 14px;
+        height: 14px;
+        margin: 0;
+        top: 0;
+        font-size: .8rem;
+        line-height: 1;
+        color: var(--ui-accent-hover, #65d9d2);
+        transition: transform .25s ease;
     }
+    .sidebar .menu-alca:hover .menu-alca-botao {
+        background: rgba(101,217,210,.16);
+        border-color: rgba(101,217,210,.4);
+    }
+    .sidebar .menu-alca:active .menu-alca-botao { transform: scale(.96); }
 
-    /* Hamburger vira "X" quando aberto */
-    .sidebar:has(input#navbar-toggle-checkbox:checked) label .menu-hamburger { background: transparent; }
-    .sidebar:has(input#navbar-toggle-checkbox:checked) label .menu-hamburger::before { top: 0; transform: rotate(45deg); }
-    .sidebar:has(input#navbar-toggle-checkbox:checked) label .menu-hamburger::after { top: 0; transform: rotate(-45deg); }
+    .sidebar .menu-alca-texto-fechar { display: none; }
+
+    /* Aberto: seta aponta para cima e o texto vira "Fechar" */
+    .sidebar:has(input#navbar-toggle-checkbox:checked) .menu-alca-botao {
+        background: rgba(101,217,210,.18);
+        border-color: rgba(101,217,210,.45);
+    }
+    .sidebar:has(input#navbar-toggle-checkbox:checked) .menu-alca .menu-alca-icone { transform: rotate(180deg); }
+    .sidebar:has(input#navbar-toggle-checkbox:checked) .menu-alca-texto-abrir { display: none; }
+    .sidebar:has(input#navbar-toggle-checkbox:checked) .menu-alca-texto-fechar { display: inline; }
 
     /* Painel do menu: abre abaixo do header, sobre o conteúdo */
     .sidebar .nav-scrollable {
@@ -3080,15 +3118,16 @@ input:not([type=checkbox]):not([type=radio]), select, textarea,
     .sidebar .usuario-info { margin: 14px 2px 4px !important; }
 }
 
-/* Tablet: menu como painel centralizado com largura confortável */
+/* Tablet: menu como painel centralizado sob a alça */
 @media (min-width: 640px) and (max-width: 991.98px) {
-    :root { --header-mobile-altura: 70px; }
+    :root { --header-mobile-logo: 66px; }
     .sidebar .top-row { padding: 0 24px !important; }
     .sidebar .logo-topo { height: 50px !important; max-height: 50px !important; max-width: 150px !important; }
     .sidebar .nav-scrollable {
-        left: auto;
-        right: 16px;
-        width: min(380px, calc(100% - 32px)) !important;
+        left: 0;
+        right: 0;
+        margin-inline: auto;
+        width: min(420px, calc(100% - 32px)) !important;
         max-height: calc(100dvh - var(--header-mobile-altura) - 16px) !important;
         margin-top: 8px;
         border: 1px solid rgba(101,217,210,.16);

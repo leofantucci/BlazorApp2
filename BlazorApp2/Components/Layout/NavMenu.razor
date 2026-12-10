@@ -8,18 +8,22 @@
                  src="Media/InfinityIcon.webp"
                  alt="Infinity Soluções" />
         </a>
-
-        <label class="navbar-toggler d-lg-none posicao-toggle-mobile"
-               for="navbar-toggle-checkbox"
-               title="@(menuAberto ? "Fechar menu" : "Abrir menu")"
-               aria-label="@(menuAberto ? "Fechar menu" : "Abrir menu")"
-               aria-controls="menu-principal">
-            <span class="menu-hamburger" aria-hidden="true"></span>
-        </label>
     </div>
 </div>
 
 <input type="checkbox" id="navbar-toggle-checkbox" class="navbar-toggler" @bind="menuAberto" />
+
+<label class="menu-alca"
+       for="navbar-toggle-checkbox"
+       title="@(menuAberto ? "Fechar menu" : "Abrir menu")"
+       aria-label="@(menuAberto ? "Fechar menu" : "Abrir menu")"
+       aria-controls="menu-principal">
+    <span class="menu-alca-botao">
+        <i class="bi bi-chevron-down menu-alca-icone" aria-hidden="true"></i>
+        <span class="menu-alca-texto menu-alca-texto-abrir">Menu</span>
+        <span class="menu-alca-texto menu-alca-texto-fechar">Fechar</span>
+    </span>
+</label>
 
 <div class="nav-scrollable" id="menu-principal">
     <nav class="nav flex-column" aria-label="Navegação principal">
