@@ -30,7 +30,7 @@
     {
         <section class="dashboard-metrics" aria-label="Indicadores principais">
             <article class="dashboard-metric">
-                <div class="metric-icon"><i class="bi bi-receipt"></i></div>
+            <div class="metric-icon"><img src="Media/vendas.webp" class="img-fluid w-75"/></div>
                 <div><span>Vendas registradas</span><strong>@numeroVendas</strong><small>Histórico completo</small></div>
             </article>
             <article class="dashboard-metric">
@@ -38,14 +38,101 @@
                 <div><span>Produtos finais</span><strong>@numeroProdutos</strong><small>Itens cadastrados</small></div>
             </article>
             <article class="dashboard-metric">
-                <div class="metric-icon"><i class="bi bi-people"></i></div>
+                <div class="metric-icon"><img src="Media/cliente.webp" class="img-fluid w-75"/></div>
                 <div><span>Clientes</span><strong>@numeroClientes</strong><small>Base de clientes</small></div>
             </article>
-            <article class="dashboard-metric">
-                <div class="metric-icon"><i class="bi bi-exclamation-triangle"></i></div>
+            <button type="button" class="dashboard-metric dashboard-metric-clicavel" @onclick="AbrirSemSaldo"
+                    aria-haspopup="dialog" title="Ver a lista de itens sem saldo">
+                <div class="metric-icon"><img src="Media/aviso.webp" class="img-fluid w-75" alt=""/></div>
                 <div><span>Itens sem saldo</span><strong>@itensSemSaldo</strong><small>Produtos, peças, insumos e embalagens</small></div>
-            </article>
+                <i class="bi bi-chevron-right dashboard-metric-seta" aria-hidden="true"></i>
+            </button>
         </section>
+
+        @if (mostrarSemSaldo)
+        {
+            <div class="sem-saldo-overlay" @onclick="FecharSemSaldo">
+                <div class="sem-saldo-modal" role="dialog" aria-modal="true" aria-labelledby="semSaldoTitulo" tabindex="-1"
+                     @ref="modalSemSaldo" @onclick:stopPropagation="true" @onkeydown="TeclaModal">
+                    <header class="sem-saldo-header">
+                        <div>
+                            <span class="dashboard-eyebrow">ATENÇÃO AO ESTOQUE</span>
+                            <h2 id="semSaldoTitulo">Itens sem saldo</h2>
+                            <p>@itensSemSaldo @(itensSemSaldo == 1 ? "item está" : "itens estão") com estoque zerado ou sem registro.</p>
+                        </div>
+                        <button type="button" class="sem-saldo-fechar" @onclick="FecharSemSaldo" aria-label="Fechar"><i class="bi bi-x-lg"></i></button>
+                    </header>
+
+                    @if (itensSemSaldoLista.Count > 0)
+                    {
+                        <div class="sem-saldo-filtros">
+                            <div class="sem-saldo-busca">
+                                <i class="bi bi-search" aria-hidden="true"></i>
+                                <input type="search" placeholder="Buscar por nome ou ID..." @bind="buscaSemSaldo" @bind:event="oninput" aria-label="Buscar item"/>
+                            </div>
+                            <div class="sem-saldo-chips" role="tablist" aria-label="Filtrar por tipo">
+                                @foreach (var filtro in FiltrosSemSaldo)
+                                {
+                                    var total = filtro.Tipo == "" ? itensSemSaldoLista.Count : itensSemSaldoLista.Count(x => x.Tipo == filtro.Tipo);
+                                    if (filtro.Tipo != "" && total == 0) continue;
+                                    <button type="button" role="tab" aria-selected="@(filtroTipo == filtro.Tipo)"
+                                            class="sem-saldo-chip @(filtroTipo == filtro.Tipo ? "ativo" : "")"
+                                            @onclick="() => filtroTipo = filtro.Tipo">
+                                        @filtro.Rotulo <span>@total</span>
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                    }
+
+                    <div class="sem-saldo-lista">
+                        @if (itensSemSaldoLista.Count == 0)
+                        {
+                            <div class="sem-saldo-vazio">
+                                <i class="bi bi-check2-circle"></i>
+                                <strong>Tudo em ordem!</strong>
+                                <span>Todos os itens cadastrados possuem saldo em estoque.</span>
+                            </div>
+                        }
+                        else if (!ItensSemSaldoFiltrados.Any())
+                        {
+                            <div class="sem-saldo-vazio">
+                                <i class="bi bi-search"></i>
+                                <strong>Nenhum item encontrado</strong>
+                                <span>Tente outro termo de busca ou filtro.</span>
+                            </div>
+                        }
+                        else
+                        {
+                            @foreach (var item in ItensSemSaldoFiltrados)
+                            {
+                                <div class="sem-saldo-item">
+                                    <div class="sem-saldo-item-icone"><i class="bi @item.Icone" aria-hidden="true"></i></div>
+                                    <div class="sem-saldo-item-info">
+                                        <strong>@item.Nome</strong>
+                                        <small>#@item.Id · @item.Rotulo</small>
+                                    </div>
+                                    <span class="sem-saldo-badge @(item.TemRegistro ? "" : "sem-registro")">
+                                        @(item.TemRegistro ? $"{item.Quantidade:0.##} {item.Unidade}".Trim() : "Sem registro")
+                                    </span>
+                                    <AuthorizeView Roles="admin, gerente">
+                                        <a class="sem-saldo-acao" href="@($"/estoque/editar?tipo={item.Tipo}&id={item.Id}")"
+                                           title="Movimentar estoque deste item" aria-label="@($"Movimentar estoque de {item.Nome}")">
+                                            <i class="bi bi-box-arrow-in-down"></i><span>Repor</span>
+                                        </a>
+                                    </AuthorizeView>
+                                </div>
+                            }
+                        }
+                    </div>
+
+                    <footer class="sem-saldo-footer">
+                        <a class="dashboard-text-link" href="/estoque/visualizar">Ver estoque completo <i class="bi bi-arrow-right"></i></a>
+                        <button type="button" class="btn btn-secondary" @onclick="FecharSemSaldo">Fechar</button>
+                    </footer>
+                </div>
+            </div>
+        }
 
         <AuthorizeView Roles="admin, gerente">
             <section class="dashboard-panel dashboard-sales-panel">
@@ -140,6 +227,29 @@
     private List<VendaDia> vendasPorDia = new();
     private sealed record VendaDia(DateTime Data, double Valor);
 
+    // Lista exibida na janela flutuante do card "Itens sem saldo".
+    private List<ItemSemSaldo> itensSemSaldoLista = new();
+    private bool mostrarSemSaldo;
+    private bool focarModal;
+    private string filtroTipo = string.Empty;
+    private string buscaSemSaldo = string.Empty;
+    private ElementReference modalSemSaldo;
+
+    private sealed record ItemSemSaldo(string Tipo, string Rotulo, string Icone, int Id, string Nome,
+        string Unidade, decimal Quantidade, bool TemRegistro);
+
+    private static readonly (string Tipo, string Rotulo)[] FiltrosSemSaldo =
+    {
+        ("", "Todos"), (nameof(Produto), "Produtos"), (nameof(Peca), "Peças"),
+        (nameof(MateriaPrima), "Insumos"), (nameof(Embalagem), "Embalagens")
+    };
+
+    private IEnumerable<ItemSemSaldo> ItensSemSaldoFiltrados => itensSemSaldoLista
+        .Where(x => filtroTipo == "" || x.Tipo == filtroTipo)
+        .Where(x => string.IsNullOrWhiteSpace(buscaSemSaldo)
+                    || x.Nome.Contains(buscaSemSaldo.Trim(), StringComparison.OrdinalIgnoreCase)
+                    || x.Id.ToString().Contains(buscaSemSaldo.Trim()));
+
     protected override void OnInitialized()
     {
         try
@@ -158,8 +268,12 @@
             var materias = RepositorioTechToys.ListarItensBasicos<MateriaPrima>();
             var embalagens = RepositorioTechToys.ListarItensBasicos<Embalagem>();
             var saldos = RepositorioTechToys.ObterSaldosEstoque(nameof(Produto), nameof(Peca), nameof(MateriaPrima), nameof(Embalagem));
-            itensSemSaldo = ContarSemSaldo<Produto>(produtos, saldos) + ContarSemSaldo<Peca>(pecas, saldos)
-                + ContarSemSaldo<MateriaPrima>(materias, saldos) + ContarSemSaldo<Embalagem>(embalagens, saldos);
+            itensSemSaldoLista = ListarSemSaldo(produtos, saldos, "Produto", "bi-box-seam")
+                .Concat(ListarSemSaldo(pecas, saldos, "Peça", "bi-puzzle"))
+                .Concat(ListarSemSaldo(materias, saldos, "Matéria-prima", "bi-layers"))
+                .Concat(ListarSemSaldo(embalagens, saldos, "Embalagem", "bi-box2"))
+                .ToList();
+            itensSemSaldo = itensSemSaldoLista.Count;
 
             var vendas = RepositorioTechToys.ListarTodos<Venda>() ?? new List<Venda>();
             vendasRecentes = vendas.OrderByDescending(v => v.Data_Hora).Take(5).ToList();
@@ -183,11 +297,43 @@
         }
     }
 
-    private static int ContarSemSaldo<T>(IEnumerable<T> itens, Dictionary<string, Dictionary<int, decimal>> saldos) where T : Item
+    private static IEnumerable<ItemSemSaldo> ListarSemSaldo<T>(IEnumerable<T> itens,
+        Dictionary<string, Dictionary<int, decimal>> saldos, string rotulo, string icone) where T : Item
     {
         var tipo = typeof(T).Name;
         var porItem = saldos.GetValueOrDefault(tipo) ?? new Dictionary<int, decimal>();
-        return itens.Count(item => !porItem.TryGetValue(item.Id, out var quantidade) || quantidade <= 0);
+        foreach (var item in itens.OrderBy(x => x.Nome))
+        {
+            var temRegistro = porItem.TryGetValue(item.Id, out var quantidade);
+            if (!temRegistro || quantidade <= 0)
+                yield return new ItemSemSaldo(tipo, rotulo, icone, item.Id, item.Nome ?? $"Item #{item.Id}",
+                    item.Unidade_Medida ?? string.Empty, quantidade, temRegistro);
+        }
+    }
+
+    private void AbrirSemSaldo()
+    {
+        filtroTipo = string.Empty;
+        buscaSemSaldo = string.Empty;
+        mostrarSemSaldo = true;
+        focarModal = true;
+    }
+
+    private void FecharSemSaldo() => mostrarSemSaldo = false;
+
+    private void TeclaModal(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape") FecharSemSaldo();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Leva o foco para a janela, assim a tecla Esc já funciona para fechar.
+        if (focarModal && mostrarSemSaldo)
+        {
+            focarModal = false;
+            await modalSemSaldo.FocusAsync();
+        }
     }
 
     private int AlturaBarra(double valor)

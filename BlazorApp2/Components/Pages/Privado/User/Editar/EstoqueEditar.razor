@@ -18,6 +18,14 @@
         </div>
     }
 
+    @if (itemPreSelecionado is not null)
+    {
+        <div class="estoque-preselecionado" role="status">
+            <i class="bi bi-info-circle" aria-hidden="true"></i>
+            <span><strong>@itemPreSelecionado</strong> já está selecionado. Informe a quantidade e confirme a movimentação.</span>
+        </div>
+    }
+
     <div class="blueprint blueprint-2 formulario-card">
         <p class="texto-padrao-1">Tipo de item</p>
         <select class="entrada" value="@tipoItem" @onchange="AlterarTipoItem">
@@ -65,7 +73,7 @@
         <small class="text-muted">A lista mostra o ID, o nome e o saldo atual para facilitar a identificação.</small>
 
         <p class="texto-padrao-1">Quantidade</p>
-        <input class="entrada" type="number" min="1" step="1" @bind="quantidade" />
+        <input class="entrada" type="number" min="1" step="1" @bind="quantidade" @ref="campoQuantidade" />
 
         <p class="texto-padrao-1">Operação</p>
         <select class="entrada" @bind="operacao">
@@ -81,6 +89,14 @@
 </div>
 
 @code {
+    // Permite abrir a tela com um item já selecionado, ex.: /estoque/editar?tipo=Peca&id=3
+    [SupplyParameterFromQuery(Name = "tipo")] public string? TipoQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "id")] public int? IdQuery { get; set; }
+
+    private string? itemPreSelecionado;
+    private bool focarQuantidade;
+    private ElementReference campoQuantidade;
+
     private string tipoItem = "Produto";
     private string operacao = "entrada";
     private int idItem;
@@ -117,6 +133,38 @@
         foreach (var item in pecas) estoquesPecas[item.Id] = RepositorioTechToys.ObterQuantidadeEstoque<Peca>(item.Id);
         foreach (var item in materiasPrimas) estoquesMaterias[item.Id] = RepositorioTechToys.ObterQuantidadeEstoque<MateriaPrima>(item.Id);
         foreach (var item in embalagens) estoquesEmbalagens[item.Id] = RepositorioTechToys.ObterQuantidadeEstoque<Embalagem>(item.Id);
+
+        PreSelecionarItem();
+    }
+
+    private void PreSelecionarItem()
+    {
+        if (string.IsNullOrWhiteSpace(TipoQuery) || IdQuery is not > 0) return;
+
+        var nome = TipoQuery switch
+        {
+            "Produto" => produtos.FirstOrDefault(x => x.Id == IdQuery)?.Nome,
+            "Peca" => pecas.FirstOrDefault(x => x.Id == IdQuery)?.Nome,
+            "MateriaPrima" => materiasPrimas.FirstOrDefault(x => x.Id == IdQuery)?.Nome,
+            "Embalagem" => embalagens.FirstOrDefault(x => x.Id == IdQuery)?.Nome,
+            _ => null
+        };
+        if (nome is null) return;
+
+        tipoItem = TipoQuery;
+        idItem = IdQuery.Value;
+        operacao = "entrada";
+        itemPreSelecionado = $"#{idItem} - {nome}";
+        focarQuantidade = true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (focarQuantidade)
+        {
+            focarQuantidade = false;
+            await campoQuantidade.FocusAsync();
+        }
     }
 
     private bool CorrespondeBusca(int id, string nome) =>
@@ -127,6 +175,7 @@
     {
         tipoItem = e.Value?.ToString() ?? "Produto";
         idItem = 0;
+        itemPreSelecionado = null;
         buscaItem = string.Empty;
         mensagem = string.Empty;
     }
@@ -199,6 +248,7 @@
                 AtualizarSaldoSelecionado();
                 idItem = 0;
                 quantidade = 0;
+                itemPreSelecionado = null;
             }
         }
         catch

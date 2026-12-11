@@ -2666,6 +2666,74 @@ input:not([type=checkbox]):not([type=radio]), select, textarea,
     .dashboard-metrics { grid-template-columns: minmax(0, 1fr); }
 }
 
+/* Card clicável "Itens sem saldo" + janela flutuante */
+.dashboard-metric-clicavel { position: relative; width: 100%; font: inherit; text-align: left; color: inherit; cursor: pointer; transition: border-color .18s ease, transform .18s ease, box-shadow .18s ease; }
+.dashboard-metric-clicavel:hover { transform: translateY(-2px); border-color: var(--ui-accent, #65d9d2); box-shadow: 0 16px 34px rgba(0,0,0,.22); }
+.dashboard-metric-clicavel:focus-visible { outline: 2px solid var(--ui-accent, #65d9d2); outline-offset: 3px; }
+.dashboard-metric-seta { margin-left: auto; color: var(--ui-muted, #b7d2d5); font-size: .9rem; transition: transform .18s ease, color .18s ease; }
+.dashboard-metric-clicavel:hover .dashboard-metric-seta { color: var(--ui-accent, #65d9d2); transform: translateX(3px); }
+
+.sem-saldo-overlay { position: fixed; inset: 0; z-index: 2500; display: flex; align-items: center; justify-content: center; padding: 1rem; background: rgba(0,12,17,.72); backdrop-filter: blur(4px); animation: semSaldoFade .18s ease; }
+.sem-saldo-modal { display: flex; flex-direction: column; width: min(100%, 640px); max-height: min(86dvh, 760px); border: 1px solid var(--ui-border, rgba(130,220,218,.2)); border-radius: 18px; background: linear-gradient(145deg, #0a4b57, #053540); color: var(--ui-text, #f2fbfb); box-shadow: 0 24px 64px rgba(0,0,0,.45); outline: none; animation: semSaldoSobe .22s ease; }
+.sem-saldo-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 20px 22px 14px; }
+.sem-saldo-header h2 { margin: 4px 0 4px; font-size: 1.25rem; font-weight: 750; color: var(--ui-text, #f2fbfb); }
+.sem-saldo-header p { margin: 0; color: var(--ui-muted, #b7d2d5); font-size: .84rem; }
+.sem-saldo-fechar { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 36px; width: 36px; height: 36px; border: 1px solid var(--ui-border, rgba(130,220,218,.2)); border-radius: 10px; background: rgba(3,38,46,.4); color: var(--ui-muted, #b7d2d5); transition: color .18s ease, border-color .18s ease; }
+.sem-saldo-fechar:hover { color: #fff; border-color: var(--ui-accent, #65d9d2); }
+
+.sem-saldo-filtros { display: flex; flex-direction: column; gap: 10px; padding: 0 22px 14px; border-bottom: 1px solid rgba(130,220,218,.12); }
+.sem-saldo-busca { display: flex; align-items: center; gap: 9px; padding: 0 12px; border: 1px solid var(--ui-border, rgba(130,220,218,.2)); border-radius: 11px; background: rgba(3,38,46,.45); }
+.sem-saldo-busca:focus-within { border-color: var(--ui-accent, #65d9d2); }
+.sem-saldo-busca i { color: var(--ui-muted, #b7d2d5); }
+.sem-saldo-busca input { flex: 1; min-width: 0; padding: 9px 0; border: 0; background: transparent; color: var(--ui-text, #f2fbfb); font-size: .88rem; outline: none; }
+.sem-saldo-busca input::placeholder { color: rgba(183,210,213,.65); }
+.sem-saldo-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+.sem-saldo-chip { display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; border: 1px solid rgba(130,220,218,.18); border-radius: 999px; background: rgba(3,38,46,.35); color: var(--ui-muted, #b7d2d5); font-size: .78rem; font-weight: 650; transition: all .18s ease; }
+.sem-saldo-chip span { padding: 0 7px; border-radius: 999px; background: rgba(255,255,255,.08); font-size: .7rem; }
+.sem-saldo-chip:hover { color: #fff; border-color: var(--ui-accent, #65d9d2); }
+.sem-saldo-chip.ativo { border-color: var(--ui-accent, #65d9d2); background: rgba(53,198,213,.16); color: #fff; }
+.sem-saldo-chip.ativo span { background: var(--ui-accent, #65d9d2); color: #04252d; }
+
+.sem-saldo-lista { flex: 1; min-height: 120px; overflow-y: auto; padding: 8px 14px; }
+.sem-saldo-item { display: flex; align-items: center; gap: 12px; padding: 10px 8px; border-bottom: 1px solid rgba(130,220,218,.1); }
+.sem-saldo-item:last-child { border-bottom: 0; }
+.sem-saldo-item-icone { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 36px; width: 36px; height: 36px; border-radius: 10px; background: rgba(53,198,213,.12); color: var(--ui-accent, #65d9d2); }
+.sem-saldo-item-info { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.sem-saldo-item-info strong { overflow: hidden; font-size: .88rem; text-overflow: ellipsis; white-space: nowrap; }
+.sem-saldo-item-info small { color: var(--ui-muted, #b7d2d5); font-size: .74rem; }
+.sem-saldo-badge { flex: 0 0 auto; padding: 3px 9px; border: 1px solid rgba(255,160,120,.35); border-radius: 999px; background: rgba(255,120,80,.12); color: #ffc2a8; font-size: .72rem; font-weight: 700; white-space: nowrap; }
+.sem-saldo-badge.sem-registro { border-color: rgba(183,210,213,.25); background: rgba(255,255,255,.05); color: var(--ui-muted, #b7d2d5); }
+.sem-saldo-acao { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; padding: 6px 11px; border: 1px solid var(--ui-border-strong, rgba(101,217,210,.38)); border-radius: 10px; color: var(--ui-accent, #65d9d2); font-size: .78rem; font-weight: 700; text-decoration: none; transition: all .18s ease; }
+.sem-saldo-acao:hover { border-color: var(--ui-accent, #65d9d2); background: var(--ui-accent, #65d9d2); color: #04252d; }
+
+.sem-saldo-vazio { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 34px 12px; color: var(--ui-muted, #b7d2d5); text-align: center; }
+.sem-saldo-vazio i { margin-bottom: 4px; color: var(--ui-accent, #65d9d2); font-size: 2rem; }
+.sem-saldo-vazio strong { color: var(--ui-text, #f2fbfb); }
+.sem-saldo-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 22px; border-top: 1px solid rgba(130,220,218,.12); }
+
+.estoque-preselecionado { display: flex; align-items: flex-start; gap: 10px; width: 100%; max-width: 640px; margin: 0 auto 14px; padding: 11px 14px; border: 1px solid var(--ui-border-strong, rgba(101,217,210,.38)); border-radius: 12px; background: rgba(53,198,213,.1); color: var(--ui-text, #f2fbfb); font-size: .86rem; text-align: left; }
+.estoque-preselecionado i { color: var(--ui-accent, #65d9d2); }
+
+@keyframes semSaldoFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes semSaldoSobe { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
+
+@media (max-width: 767.98px) {
+    .dashboard-metric-seta { position: absolute; top: 13px; right: 13px; }
+}
+@media (max-width: 575.98px) {
+    .sem-saldo-overlay { align-items: flex-end; padding: 0; }
+    .sem-saldo-modal { width: 100%; max-height: 90dvh; border-radius: 18px 18px 0 0; }
+    .sem-saldo-header, .sem-saldo-filtros, .sem-saldo-footer { padding-left: 16px; padding-right: 16px; }
+    .sem-saldo-lista { padding: 6px 8px; }
+    .sem-saldo-item { flex-wrap: wrap; gap: 8px 10px; }
+    .sem-saldo-item-info { flex-basis: calc(100% - 50px); }
+    .sem-saldo-badge { margin-left: 46px; }
+    .sem-saldo-acao { margin-left: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .sem-saldo-overlay, .sem-saldo-modal { animation: none; }
+}
+
 
 /* ========================================================
    MENU LATERAL — AJUSTE FINAL RESPONSIVO
