@@ -2673,6 +2673,25 @@ input:not([type=checkbox]):not([type=radio]), select, textarea,
 .dashboard-metric-seta { margin-left: auto; color: var(--ui-muted, #b7d2d5); font-size: .9rem; transition: transform .18s ease, color .18s ease; }
 .dashboard-metric-clicavel:hover .dashboard-metric-seta { color: var(--ui-accent, #65d9d2); transform: translateX(3px); }
 
+/* Corrige o alinhamento interno do card clicável */
+.dashboard-metric-clicavel > div:nth-child(2) {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+    gap: 2px;
+}
+
+.dashboard-metric-clicavel strong {
+    display: block;
+    line-height: 1.15;
+}
+
+.dashboard-metric-clicavel small {
+    display: block;
+    line-height: 1.4;
+}
+
 .sem-saldo-overlay { position: fixed; inset: 0; z-index: 2500; display: flex; align-items: center; justify-content: center; padding: 1rem; background: rgba(0,12,17,.72); backdrop-filter: blur(4px); animation: semSaldoFade .18s ease; }
 .sem-saldo-modal { display: flex; flex-direction: column; width: min(100%, 640px); max-height: min(86dvh, 760px); border: 1px solid var(--ui-border, rgba(130,220,218,.2)); border-radius: 18px; background: linear-gradient(145deg, #0a4b57, #053540); color: var(--ui-text, #f2fbfb); box-shadow: 0 24px 64px rgba(0,0,0,.45); outline: none; animation: semSaldoSobe .22s ease; }
 .sem-saldo-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 20px 22px 14px; }

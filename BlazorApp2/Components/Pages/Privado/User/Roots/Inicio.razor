@@ -29,18 +29,18 @@
     else
     {
         <section class="dashboard-metrics" aria-label="Indicadores principais">
-            <article class="dashboard-metric">
+            <a class="dashboard-metric" href="/vendas/visualizar">
             <div class="metric-icon"><img src="Media/vendas.webp" class="img-fluid w-75"/></div>
                 <div><span>Vendas registradas</span><strong>@numeroVendas</strong><small>Histórico completo</small></div>
-            </article>
-            <article class="dashboard-metric">
-                <div class="metric-icon"><i class="bi bi-box-seam"></i></div>
+            </a>
+            <a class="dashboard-metric" href="/produtos/visualizar">
+                <div class="metric-icon"><img src="Media/produtos2.webp" class="img-fluid w-75"/></div>
                 <div><span>Produtos finais</span><strong>@numeroProdutos</strong><small>Itens cadastrados</small></div>
-            </article>
-            <article class="dashboard-metric">
+            </a>
+            <a class="dashboard-metric" href="/clientes/visualizar">
                 <div class="metric-icon"><img src="Media/cliente.webp" class="img-fluid w-75"/></div>
                 <div><span>Clientes</span><strong>@numeroClientes</strong><small>Base de clientes</small></div>
-            </article>
+            </a>
             <button type="button" class="dashboard-metric dashboard-metric-clicavel" @onclick="AbrirSemSaldo"
                     aria-haspopup="dialog" title="Ver a lista de itens sem saldo">
                 <div class="metric-icon"><img src="Media/aviso.webp" class="img-fluid w-75" alt=""/></div>
@@ -60,7 +60,7 @@
                             <h2 id="semSaldoTitulo">Itens sem saldo</h2>
                             <p>@itensSemSaldo @(itensSemSaldo == 1 ? "item está" : "itens estão") com estoque zerado ou sem registro.</p>
                         </div>
-                        <button type="button" class="sem-saldo-fechar" @onclick="FecharSemSaldo" aria-label="Fechar"><i class="bi bi-x-lg"></i></button>
+                        <button type="button" class="sem-saldo-fechar" @onclick="FecharSemSaldo" aria-label="Fechar"><img src="Media/x.webp" class="img-fluid w-75"/></button>
                     </header>
 
                     @if (itensSemSaldoLista.Count > 0)
@@ -107,11 +107,29 @@
                             @foreach (var item in ItensSemSaldoFiltrados)
                             {
                                 <div class="sem-saldo-item">
-                                    <div class="sem-saldo-item-icone"><i class="bi @item.Icone" aria-hidden="true"></i></div>
+                                    <div class="sem-saldo-item-icone">
+                                        @if (item.Tipo == nameof(Produto))
+                                        {
+                                            <img src="Media/produtos2.webp" alt="Produto" class="img-fluid w-75" />
+                                            <img src="Media/produtos2.webp" alt="Produto" class="img-fluid w-75" />
+                                        }
+                                        else if (item.Tipo == nameof(Peca))
+                                        {
+                                            <img src="Media/pecas.webp" alt="Peça" class="img-fluid w-75"/>
+                                        }
+                                        else if (item.Tipo == nameof(MateriaPrima))
+                                        {
+                                            <img src="Media/materiaprima.webp" alt="Matéria-prima" class="img-fluid w-75" />
+                                        }
+                                        else if (item.Tipo == nameof(Embalagem))
+                                        {
+                                            <img src="Media/embalagens.webp" alt="Embalagem" class="img-fluid w-75" />
+                                        }
+                                    </div>
                                     <div class="sem-saldo-item-info">
                                         <strong>@item.Nome</strong>
                                         <small>#@item.Id · @item.Rotulo</small>
-                                    </div>
+                                    </div>  
                                     <span class="sem-saldo-badge @(item.TemRegistro ? "" : "sem-registro")">
                                         @(item.TemRegistro ? $"{item.Quantidade:0.##} {item.Unidade}".Trim() : "Sem registro")
                                     </span>
@@ -128,7 +146,6 @@
 
                     <footer class="sem-saldo-footer">
                         <a class="dashboard-text-link" href="/estoque/visualizar">Ver estoque completo <i class="bi bi-arrow-right"></i></a>
-                        <button type="button" class="btn btn-secondary" @onclick="FecharSemSaldo">Fechar</button>
                     </footer>
                 </div>
             </div>
@@ -166,8 +183,9 @@
                     <a href="/vendas/cadastrar" class="dashboard-action"><i class="bi bi-plus-circle"></i><span><strong>Nova venda</strong><small>Registrar uma venda</small></span><i class="bi bi-arrow-up-right"></i></a>
                     <a href="/clientes/cadastrar" class="dashboard-action"><i class="bi bi-person-plus"></i><span><strong>Novo cliente</strong><small>Adicionar à sua base</small></span><i class="bi bi-arrow-up-right"></i></a>
                     <AuthorizeView Roles="admin, gerente"><a href="/produtos/cadastrar" class="dashboard-action"><i class="bi bi-box-seam"></i><span><strong>Cadastrar produto</strong><small>Criar produto final</small></span><i class="bi bi-arrow-up-right"></i></a></AuthorizeView>
-                    <AuthorizeView Roles="admin, gerente"><a href="/estoque/editar" class="dashboard-action"><i class="bi bi-arrow-left-right"></i><span><strong>Movimentar estoque</strong><small>Registrar entrada ou saída</small></span><i class="bi bi-arrow-up-right"></i></a></AuthorizeView>
-                </div>
+                    <a href="/pecas/cadastrar" class="dashboard-action"><i class="bi bi-person-plus"></i><span><strong>Nova Peça</strong><small>Adicionar peça</small></span><i class="bi bi-arrow-up-right"></i></a>
+                    <AuthorizeView Roles="admin, gerente"><a href="/produtos-comerciais/cadastrar" class="dashboard-action"><i class="bi bi-box-seam"></i><span><strong>Cadastrar produto comercial</strong><small>Criar produto comercial</small></span><i class="bi bi-arrow-up-right"></i></a></AuthorizeView>
+                    </div>
             </div>
 
             <div class="dashboard-panel">
