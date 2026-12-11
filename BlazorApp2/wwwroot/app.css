@@ -2387,7 +2387,7 @@ pre, code { max-width: 100%; overflow-wrap: anywhere; }
 .infinity-control-caption{color:var(--bs-secondary-color);font-weight:500}
 .infinity-page-size select{appearance:auto;min-width:76px;height:38px;padding:6px 30px 6px 12px;border:1px solid color-mix(in srgb,var(--bs-primary) 30%,var(--bs-border-color));border-radius:10px;background:var(--bs-body-bg);color:var(--bs-body-color);font:inherit;font-weight:700;cursor:pointer;outline:none;transition:border-color .18s,box-shadow .18s}
 .infinity-page-size select:focus{border-color:var(--bs-primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--bs-primary) 15%,transparent)}
-.infinity-result-count{padding:5px 10px;border-radius:999px;background:var(--bs-body-bg);border:1px solid var(--bs-border-color);color:var(--bs-secondary-color);font-size:.78rem;font-weight:600;white-space:nowrap}
+.infinity-result-count{padding:5px 10px;border-radius:999px;background:var(--bs-body-bg);border:1px solid var(--bs-border-color);color:var(--bs-secondary-color);font-size:.78rem;font-weight:600;white-space:nowrap; margin-left: 2%}
 .infinity-export-wrap{position:relative;display:inline-flex;z-index:5}
 .infinity-export-button{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:40px;padding:9px 15px;border:1px solid #155d9d;border-radius:11px;background:linear-gradient(135deg,#1976c9,#12558f);color:#fff;font-weight:700;font-size:.88rem;box-shadow:0 4px 12px #12558f2b;transition:transform .18s,box-shadow .18s,filter .18s}
 .infinity-export-button:hover,.infinity-export-button.open{color:#fff;filter:brightness(1.07);box-shadow:0 6px 16px #12558f40;transform:translateY(-1px)}
