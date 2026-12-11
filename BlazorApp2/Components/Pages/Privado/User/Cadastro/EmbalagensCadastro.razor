@@ -76,7 +76,7 @@
         fornecedores = RepositorioTechToys.ListarTodos<Fornecedor>() ?? new();
     }
 
-    private void Salvar()
+    private async Task Salvar()
     {
         mensagemErro = string.Empty;
 
@@ -111,7 +111,7 @@
 
             RepositorioTechToys.CadastrarEmbalagem(nome, tipo, largura, comprimento, altura, preco, fornecedor, estoque);
 
-            NavigationManager.NavigateTo("/embalagens/visualizar");
+            await JS.InvokeVoidAsync("appNavigation.backOrFallback", "/embalagens");
         }
         catch (Exception ex)
         {

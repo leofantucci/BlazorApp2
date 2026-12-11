@@ -72,7 +72,7 @@
     
     private string mensagemErro = string.Empty;
 
-    private void Salvar()
+    private async Task Salvar()
     {
         mensagemErro = string.Empty;
 
@@ -89,7 +89,7 @@
                 telefone,
                 email);
 
-            NavigationManager.NavigateTo("/clientes/visualizar");
+            await JS.InvokeVoidAsync("appNavigation.backOrFallback", "/clientes");
         }
         catch (Exception ex)
         {

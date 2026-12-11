@@ -19,11 +19,42 @@
 <Routes @rendermode="InteractiveServer"/>
 <ReconnectModal/>
 <script>
-        window.appNavigation = window.appNavigation || {};
-        window.appNavigation.backOrFallback = function (fallbackUrl) {
-            if (window.history.length > 1) window.history.back();
-            else window.location.assign(fallbackUrl || "/");
-        };
+        // Marca somente entradas criadas dentro da aplicação. Assim, o retorno
+        // nunca envia o usuário para outro site nem depende apenas de history.length.
+        (function () {
+            const originalPushState = history.pushState.bind(history);
+            const originalReplaceState = history.replaceState.bind(history);
+            const currentUrl = () => location.pathname + location.search + location.hash;
+            const stateWithNavigation = (state, previousUrl) => ({
+                ...(state && typeof state === "object" ? state : {}),
+                __infinityNavigation: { internal: true, previousUrl: previousUrl || null }
+            });
+
+            if (!history.state?.__infinityNavigation?.internal) {
+                originalReplaceState(stateWithNavigation(history.state, null), "", currentUrl());
+            }
+
+            history.pushState = function (state, title, url) {
+                const previousUrl = currentUrl();
+                return originalPushState(stateWithNavigation(state, previousUrl), title, url);
+            };
+
+            history.replaceState = function (state, title, url) {
+                const previousUrl = history.state?.__infinityNavigation?.previousUrl || null;
+                return originalReplaceState(stateWithNavigation(state, previousUrl), title, url);
+            };
+
+            window.appNavigation = window.appNavigation || {};
+            window.appNavigation.backOrFallback = function (fallbackUrl) {
+                const navigation = history.state?.__infinityNavigation;
+                const previousUrl = navigation?.previousUrl;
+                if (navigation?.internal && previousUrl && previousUrl.startsWith("/") && !previousUrl.startsWith("//")) {
+                    history.back();
+                    return;
+                }
+                location.assign(fallbackUrl || "/");
+            };
+        })();
     </script>
     <script src="js/table-tools.js"></script>
 <script src="@Assets["_framework/blazor.web.js"]"></script>

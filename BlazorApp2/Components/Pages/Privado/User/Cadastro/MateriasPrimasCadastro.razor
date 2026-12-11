@@ -62,7 +62,7 @@
         fornecedores = RepositorioTechToys.ListarTodos<Fornecedor>() ?? new();
     }
 
-    private void Salvar()
+    private async Task Salvar()
     {
         mensagemErro = string.Empty;
 
@@ -91,7 +91,7 @@
 
             RepositorioTechToys.CadastrarMateriaPrima(nome, peso_compra, preco_compra, fornecedor, estoque);
 
-            NavigationManager.NavigateTo("/materias-primas/visualizar");
+            await JS.InvokeVoidAsync("appNavigation.backOrFallback", "/materias-primas");
         }
         catch (Exception ex)
         {

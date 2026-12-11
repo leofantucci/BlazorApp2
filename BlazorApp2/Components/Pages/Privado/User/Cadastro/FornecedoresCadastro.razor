@@ -47,7 +47,7 @@
 
     private string mensagemErro = string.Empty;
 
-    private void Salvar()
+    private async Task Salvar()
     {
         if (string.IsNullOrWhiteSpace(nome))
         {
@@ -61,7 +61,7 @@
             RepositorioTechToys.CadastrarFornecedor(nome, email, telefone, site);
 
             // Redireciona para a lista ou tela inicial
-            NavigationManager.NavigateTo("/fornecedores/visualizar");
+            await JS.InvokeVoidAsync("appNavigation.backOrFallback", "/fornecedores");
         }
         catch (Exception ex)
         {

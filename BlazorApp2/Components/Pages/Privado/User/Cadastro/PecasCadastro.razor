@@ -144,11 +144,11 @@
     protected override void OnInitialized() { materias = RepositorioTechToys.ListarTodos<MateriaPrima>(); impressoras = RepositorioTechToys.ListarTodos<Impressora>(); }
     private void AdicionarMateria() { if (materiasSelecionadas.Count < 50) materiasSelecionadas.Add(new MateriaPrimaPesoInput()); }
     private void RemoverMateria(MateriaPrimaPesoInput linha) { if (materiasSelecionadas.Count > 1) materiasSelecionadas.Remove(linha); }
-    private void Salvar()
+    private async Task Salvar()
     {
         mensagemErro = string.Empty;
 
-        try { CadastroService.CadastrarPeca(nome, materiasSelecionadas, idImpressora, peso, tempo, largura, comprimento, altura, estoqueInicial); NavigationManager.NavigateTo("/produtos/cadastrar"); }
+        try { CadastroService.CadastrarPeca(nome, materiasSelecionadas, idImpressora, peso, tempo, largura, comprimento, altura, estoqueInicial); await JS.InvokeVoidAsync("appNavigation.backOrFallback", "/pecas"); }
         catch (DbUpdateException)
         {
             mensagemErro = "Não foi possível salvar a peça. Verifique os dados informados e tente novamente.";

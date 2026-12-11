@@ -48,11 +48,11 @@
         impressora = RepositorioTechToys.ListarTodos<Impressora>()?.FirstOrDefault(i => i.Id == Id);
     }
 
-    private void Salvar()
+    private async Task Salvar()
     {
         if (impressora == null) return;
         RepositorioTechToys.Atualizar(impressora); // ajuste conforme o método real
-        NavigationManager.NavigateTo("/impressoras/visualizar");
+        await JS.InvokeVoidAsync("appNavigation.backOrFallback", "/impressoras");
     }
 
     private async Task Voltar() => await JS.InvokeVoidAsync("appNavigation.backOrFallback", "/impressoras");

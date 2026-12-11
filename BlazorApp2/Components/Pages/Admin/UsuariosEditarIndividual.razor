@@ -69,7 +69,7 @@
         }
     }
 
-    private void Salvar()
+    private async Task Salvar()
     {
         mensagem = string.Empty;
         sucesso = false;
@@ -78,7 +78,7 @@
             RepositorioTechToys.AtualizarUsuario(Id, login, role, novaSenha);
             sucesso = true;
             mensagem = "Usuário atualizado com segurança.";
-            NavigationManager.NavigateTo("/usuarios/visualizar");
+            await JS.InvokeVoidAsync("appNavigation.backOrFallback", "/usuarios");
         }
         catch (Exception ex)
         {

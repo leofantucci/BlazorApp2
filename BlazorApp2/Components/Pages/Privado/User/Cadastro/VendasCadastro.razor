@@ -205,7 +205,7 @@
     private void AdicionarEmbalagem() => itensEmbalagens.Add(new ItemQuantidadeInput { ItemId = 0, Quantidade = 1 });
     private void RemoverEmbalagem(ItemQuantidadeInput item) => itensEmbalagens.Remove(item);
 
-    private void Salvar()
+    private async Task Salvar()
     {
         mensagem = string.Empty;
         operacaoSucesso = false;
@@ -249,6 +249,7 @@
             itensEmbalagens.Clear();
             AdicionarProduto();
             CarregarListas();
+            await JS.InvokeVoidAsync("appNavigation.backOrFallback", "/vendas");
         }
         catch (Exception ex)
         {

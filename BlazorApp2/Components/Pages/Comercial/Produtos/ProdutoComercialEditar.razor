@@ -7,6 +7,7 @@
 @using TechToysDominio
 @inject IDbContextFactory<MyDBContext> ContextFactory
 @inject NavigationManager Navigation
+@inject IJSRuntime JS
 
 <PageTitle>Editar produto comercial</PageTitle>
 <div class="centralizado">
@@ -147,7 +148,7 @@
             produto.Disponivel = _form.Disponivel;
             produto.DataAtualizacaoUtc = DateTime.UtcNow;
             await db.SaveChangesAsync();
-            Navigation.NavigateTo("/produtos-comerciais/visualizar");
+            await JS.InvokeVoidAsync("appNavigation.backOrFallback", "/produtos-comerciais");
         }
         catch (InvalidOperationException ex) { _erro = ex.Message; }
         catch { _erro = "Não foi possível salvar as alterações. Tente novamente."; }

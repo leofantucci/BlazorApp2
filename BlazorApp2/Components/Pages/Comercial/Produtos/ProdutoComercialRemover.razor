@@ -6,6 +6,7 @@
 @using TechToysDominio
 @inject IDbContextFactory<MyDBContext> ContextFactory
 @inject NavigationManager Navigation
+@inject IJSRuntime JS
 <PageTitle>Remover produto comercial</PageTitle>
 <div class="centralizado"><div class="faixaNinja corSecundaria"><p>Remover produto comercial</p></div>
 @if (_carregando) { <p class="mt-3">Carregando...</p> }
@@ -15,5 +16,5 @@ else { <div class="card p-3 mt-3"><h4>@_produto.Nome</h4><p>Preço: @_produto.Pr
 @code {
     [Parameter] public int Id { get; set; } private ProdutoComercial? _produto; private bool _carregando = true, _removendo; private string? _erro;
     protected override async Task OnInitializedAsync() { await using var db = await ContextFactory.CreateDbContextAsync(); _produto = await db.ProdutoComercial.AsNoTracking().FirstOrDefaultAsync(p => p.Id == Id); _carregando = false; }
-    private async Task RemoverAsync() { if (_removendo || _produto is null) return; _removendo = true; try { await using var db = await ContextFactory.CreateDbContextAsync(); var p = await db.ProdutoComercial.FirstOrDefaultAsync(x => x.Id == Id) ?? throw new InvalidOperationException("Produto não encontrado."); p.Disponivel = false; p.DataAtualizacaoUtc = DateTime.UtcNow; await db.SaveChangesAsync(); Navigation.NavigateTo("/produtos-comerciais/visualizar"); } catch (Exception ex) { _erro = $"Não foi possível remover: {ex.Message}"; } finally { _removendo = false; } }
+    private async Task RemoverAsync() { if (_removendo || _produto is null) return; _removendo = true; try { await using var db = await ContextFactory.CreateDbContextAsync(); var p = await db.ProdutoComercial.FirstOrDefaultAsync(x => x.Id == Id) ?? throw new InvalidOperationException("Produto não encontrado."); p.Disponivel = false; p.DataAtualizacaoUtc = DateTime.UtcNow; await db.SaveChangesAsync(); await JS.InvokeVoidAsync("appNavigation.backOrFallback", "/produtos-comerciais"); } catch (Exception ex) { _erro = $"Não foi possível remover: {ex.Message}"; } finally { _removendo = false; } }
 }

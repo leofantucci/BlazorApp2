@@ -66,7 +66,7 @@
         fornecedorId = materia?.Fornecedor?.Id ?? 0;
     }
 
-    private void Salvar()
+    private async Task Salvar()
     {
         if (materia == null) return;
         if (fornecedorId <= 0)
@@ -84,7 +84,7 @@
 
         mensagemErro = null;
         RepositorioTechToys.Atualizar(materia);
-        NavigationManager.NavigateTo("/materias-primas/visualizar");
+        await JS.InvokeVoidAsync("appNavigation.backOrFallback", "/materias-primas");
     }
 
     private async Task Voltar() => await JS.InvokeVoidAsync("appNavigation.backOrFallback", "/materias-primas");

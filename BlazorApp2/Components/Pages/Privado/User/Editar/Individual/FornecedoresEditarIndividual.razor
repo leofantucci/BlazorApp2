@@ -52,11 +52,11 @@
         fornecedor = RepositorioTechToys.ListarTodos<Fornecedor>()?.FirstOrDefault(f => f.Id == Id);
     }
 
-    private void Salvar()
+    private async Task Salvar()
     {
         if (fornecedor == null) return;
         RepositorioTechToys.Atualizar(fornecedor); // ajuste conforme o método real
-        NavigationManager.NavigateTo("/fornecedores/visualizar");
+        await JS.InvokeVoidAsync("appNavigation.backOrFallback", "/fornecedores");
     }
 
     private async Task Voltar() => await JS.InvokeVoidAsync("appNavigation.backOrFallback", "/fornecedores");

@@ -42,6 +42,11 @@
 
         const tableHost = table.closest('.table-responsive') || table;
         const hostParent = tableHost.parentNode;
+        const shell = document.createElement('section');
+        shell.className = 'infinity-table-shell';
+        shell.setAttribute('aria-label', 'Tabela de dados');
+        hostParent.insertBefore(shell, tableHost);
+        shell.appendChild(tableHost);
         const toolbar = document.createElement('div');
         toolbar.className = 'infinity-table-toolbar';
         toolbar.innerHTML = `
@@ -66,7 +71,7 @@
                     <button type="button" role="menuitem" data-format="excel"><span aria-hidden="true">▦</span><span><strong>Exportar Excel</strong><small>Planilha compatível</small></span></button>
                 </div>
             </div>`;
-        hostParent.insertBefore(toolbar, tableHost);
+        shell.insertBefore(toolbar, tableHost);
 
         const select = toolbar.querySelector('select');
         const menu = toolbar.querySelector('.infinity-export-menu');
@@ -74,7 +79,7 @@
         const resultCount = toolbar.querySelector('.infinity-result-count');
         const pager = document.createElement('div');
         pager.className = 'infinity-pagination';
-        hostParent.insertBefore(pager, tableHost.nextSibling);
+        shell.appendChild(pager);
 
         function render() {
             rows = Array.from(body.rows);

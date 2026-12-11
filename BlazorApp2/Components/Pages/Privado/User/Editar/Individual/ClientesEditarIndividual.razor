@@ -84,7 +84,7 @@
         cliente = RepositorioTechToys.ListarTodos<Cliente>()?.FirstOrDefault(f => f.Id == Id);
     }
 
-    private void Salvar()
+    private async Task Salvar()
     {
         if (cliente == null) return;
 
@@ -133,7 +133,7 @@
         try
         {
             RepositorioTechToys.Atualizar(cliente);
-            NavigationManager.NavigateTo("/clientes/visualizar");
+            await JS.InvokeVoidAsync("appNavigation.backOrFallback", "/clientes");
         }
         catch (Exception ex)
         {

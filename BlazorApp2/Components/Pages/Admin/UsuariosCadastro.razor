@@ -43,7 +43,7 @@
     private string senha = string.Empty;
     private string mensagem = string.Empty;
 
-    private void Salvar()
+    private async Task Salvar()
     {
         if (string.IsNullOrWhiteSpace(login) || string.IsNullOrWhiteSpace(senha))
         {
@@ -54,7 +54,7 @@
         try
         {
             RepositorioTechToys.CadastrarUsuario(login, senha, cargo);
-            NavigationManager.NavigateTo("/usuarios/visualizar");
+            await JS.InvokeVoidAsync("appNavigation.backOrFallback", "/usuarios");
         }
         catch (Exception ex)
         {

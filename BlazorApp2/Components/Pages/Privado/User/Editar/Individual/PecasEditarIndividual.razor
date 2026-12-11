@@ -209,7 +209,7 @@
             materiasSelecionadas.Remove(linha);
     }
 
-    private void Salvar()
+    private async Task Salvar()
     {
         if (peca is null || salvando) return;
 
@@ -221,7 +221,7 @@
             RepositorioTechToys.AtualizarPeca(peca, materiasSelecionadas, idImpressora);
             salvo = true;
             mensagem = "Peça atualizada com sucesso.";
-            NavigationManager.NavigateTo("/pecas/editar");
+            await JS.InvokeVoidAsync("appNavigation.backOrFallback", "/pecas");
         }
         catch (Exception ex)
         {

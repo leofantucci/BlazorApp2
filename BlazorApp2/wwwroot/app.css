@@ -3240,3 +3240,55 @@ input:not([type=checkbox]):not([type=radio]), select, textarea,
     from { opacity: 0; }
     to { opacity: 1; }
 }
+
+
+/* Bloco único e fluido: controles, tabela e paginação sem espaços entre si. */
+.infinity-table-shell {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    margin: 16px 0 20px;
+    overflow: hidden;
+    border: 1px solid #244d78;
+    border-radius: 16px;
+    background: linear-gradient(145deg, #142d49 0%, #0d2036 100%);
+    box-shadow: 0 8px 22px rgba(2, 11, 22, .38);
+}
+.infinity-table-shell > .infinity-table-toolbar {
+    flex: 0 0 auto;
+    width: 100%;
+    margin: 0 !important;
+    border: 0 !important;
+    border-bottom: 1px solid #244d78 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+}
+.infinity-table-shell > .table-responsive {
+    flex: 1 1 auto;
+    width: 100%;
+    max-width: 100%;
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+}
+.infinity-table-shell > table {
+    width: 100%;
+    margin: 0 !important;
+}
+.infinity-table-shell .table { margin-bottom: 0 !important; }
+.infinity-table-shell > .infinity-pagination {
+    flex: 0 0 auto;
+    width: 100%;
+    margin: 0 !important;
+    border: 0 !important;
+    border-top: 1px solid #244d78 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+}
+@media (max-width: 576px) {
+    .infinity-table-shell { border-radius: 12px; }
+    .infinity-table-shell > .infinity-table-toolbar { padding: 12px !important; }
+}

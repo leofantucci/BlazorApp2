@@ -35,7 +35,7 @@
     private string senha = string.Empty;
     private string mensagemErro = string.Empty;
 
-    private void Salvar()
+    private async Task Salvar()
     {
         if (string.IsNullOrWhiteSpace(login) || string.IsNullOrWhiteSpace(senha))
         {
@@ -47,7 +47,7 @@
         {
             // O cargo é fixo: gerente não pode criar outro administrador ou gerente.
             RepositorioTechToys.CadastrarUsuario(login.Trim(), senha, "funcionario");
-            NavigationManager.NavigateTo("/visao-geral");
+            await JS.InvokeVoidAsync("appNavigation.backOrFallback", "/usuarios");
         }
         catch (Exception ex)
         {

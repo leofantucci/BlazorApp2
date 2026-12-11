@@ -78,7 +78,7 @@
         fornecedorId = embalagem?.Fornecedor?.Id ?? 0;
     }
 
-    private void Salvar()
+    private async Task Salvar()
     {
         if (embalagem == null) return;
 
@@ -95,7 +95,7 @@
 
         mensagemErro = null;
         RepositorioTechToys.Atualizar(embalagem);
-        NavigationManager.NavigateTo("/embalagens/visualizar");
+        await JS.InvokeVoidAsync("appNavigation.backOrFallback", "/embalagens");
     }
 
     private async Task Voltar() => await JS.InvokeVoidAsync("appNavigation.backOrFallback", "/embalagens");

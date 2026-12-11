@@ -41,7 +41,7 @@
     private double kwh = 0.15;
     private string mensagemErro = string.Empty;
 
-    private void Salvar()
+    private async Task Salvar()
     {
         if (string.IsNullOrWhiteSpace(nome) || string.IsNullOrWhiteSpace(modelo))
         {
@@ -55,7 +55,7 @@
             RepositorioTechToys.CadastrarImpressora(nome, modelo, kwh);
 
             // Redireciona para a lista ou tela inicial
-            NavigationManager.NavigateTo("/impressoras/visualizar");
+            await JS.InvokeVoidAsync("appNavigation.backOrFallback", "/impressoras");
         }
         catch (Exception ex)
         {

@@ -60,11 +60,11 @@
         produto = RepositorioTechToys.ListarTodos<Produto>()?.FirstOrDefault(p => p.Id == Id);
     }
 
-    private void Salvar()
+    private async Task Salvar()
     {
         if (produto == null) return;
         RepositorioTechToys.Atualizar(produto); // ajuste conforme o método real
-        NavigationManager.NavigateTo("/produtos/visualizar");
+        await JS.InvokeVoidAsync("appNavigation.backOrFallback", "/produtos");
     }
 
     private async Task Voltar() => await JS.InvokeVoidAsync("appNavigation.backOrFallback", "/produtos");
