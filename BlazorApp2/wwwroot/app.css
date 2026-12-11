@@ -3292,3 +3292,92 @@ input:not([type=checkbox]):not([type=radio]), select, textarea,
     .infinity-table-shell { border-radius: 12px; }
     .infinity-table-shell > .infinity-table-toolbar { padding: 12px !important; }
 }
+
+/* Ajuste global das tabelas: colunas equilibradas e controles compactos. */
+.infinity-table-shell {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    align-self: stretch;
+}
+.infinity-table-shell > .table-responsive {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    overflow-x: auto;
+}
+.infinity-table-shell > .table-responsive > table,
+.infinity-table-shell > table {
+    width: 100% !important;
+    min-width: 100% !important;
+    table-layout: fixed;
+    margin: 0 !important;
+}
+.infinity-table-shell .table th,
+.infinity-table-shell .table td {
+    overflow-wrap: anywhere;
+    word-break: normal;
+    vertical-align: middle;
+}
+.infinity-table-shell > .infinity-table-toolbar {
+    min-height: 0 !important;
+    padding: 8px 12px !important;
+    gap: 10px !important;
+}
+.infinity-table-shell .infinity-table-controls {
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 12px;
+}
+.infinity-table-shell .infinity-page-size {
+    flex-wrap: nowrap;
+    white-space: nowrap;
+    gap: 7px;
+    margin: 0;
+}
+.infinity-table-shell .infinity-page-size select {
+    flex: 0 0 auto;
+}
+.infinity-table-shell .infinity-result-count {
+    flex: 0 0 auto;
+}
+.infinity-table-shell .infinity-export-wrap {
+    flex: 0 0 auto;
+}
+.infinity-table-shell > .infinity-pagination {
+    min-height: 0;
+    padding: 8px 12px !important;
+    gap: 10px;
+}
+@media (max-width: 767.98px) {
+    .infinity-table-shell > .table-responsive > table,
+    .infinity-table-shell > table {
+        min-width: 620px !important;
+        table-layout: auto;
+    }
+    .infinity-table-shell > .infinity-table-toolbar {
+        align-items: center;
+    }
+}
+@media (max-width: 576px) {
+    .infinity-table-shell > .infinity-table-toolbar {
+        padding: 10px !important;
+    }
+    .infinity-table-shell .infinity-table-controls {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+    }
+    .infinity-table-shell .infinity-page-size {
+        flex-wrap: wrap;
+        white-space: normal;
+    }
+    .infinity-table-shell .infinity-export-wrap,
+    .infinity-table-shell .infinity-export-button {
+        width: auto;
+    }
+    .infinity-table-shell > .infinity-pagination {
+        padding: 10px !important;
+    }
+}
