@@ -1,3 +1,4 @@
+
 /* =========================================================
  *   ESTILOS GERAIS DO BLAZOR
  *   ========================================================= */
@@ -15,7 +16,8 @@ a, .btn-link {
     border-color: #1861ac;
 }
 
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
+.btn:focus, .btn:active:focus, .btn-link.nav-link:focus,
+.form-control:focus, .form-check-input:focus {
     box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
 }
 
@@ -85,9 +87,9 @@ h1:focus {
     padding: clamp(2.5rem, 7vh, 5.5rem) clamp(1rem, 5vw, 4.5rem) 1.5rem;
     color: var(--inf-text);
     background:
-    radial-gradient(ellipse at 82% 0%, rgba(30, 155, 240, .17), transparent 35%),
-    radial-gradient(ellipse at 8% 48%, rgba(34, 211, 238, .08), transparent 30%),
-    linear-gradient(145deg, #07111f 0%, #09182a 52%, #071321 100%);
+            radial-gradient(ellipse at 82% 0%, rgba(30, 155, 240, .17), transparent 35%),
+            radial-gradient(ellipse at 8% 48%, rgba(34, 211, 238, .08), transparent 30%),
+            linear-gradient(145deg, #07111f 0%, #09182a 52%, #071321 100%);
     font-family: 'Manrope', 'Segoe UI', sans-serif;
 }
 
@@ -144,9 +146,14 @@ h1:focus {
     font-size: clamp(1rem, 2vw, 1.2rem);
 }
 
+/* =========================================================
+ *   CARDS DE SERVIÇOS — CENTRALIZAÇÃO DINÂMICA
+ *   ========================================================= */
 .services-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: stretch;
     gap: 1.25rem;
     width: min(100%, 1180px);
     margin: 0 auto;
@@ -155,6 +162,9 @@ h1:focus {
 .service-card {
     position: relative;
     display: flex;
+    flex: 1 1 300px;
+    width: 100%;
+    max-width: 370px;
     min-height: 390px;
     flex-direction: column;
     align-items: center;
@@ -298,9 +308,9 @@ h1:focus {
     padding: clamp(1.5rem, 5vw, 4rem) 1rem 1.5rem;
     color: #f3f8ff;
     background:
-    radial-gradient(ellipse at 82% 0%, rgba(30, 155, 240, .17), transparent 35%),
-    radial-gradient(ellipse at 8% 48%, rgba(34, 211, 238, .08), transparent 30%),
-    linear-gradient(145deg, #07111f 0%, #09182a 52%, #071321 100%);
+            radial-gradient(ellipse at 82% 0%, rgba(30, 155, 240, .17), transparent 35%),
+            radial-gradient(ellipse at 8% 48%, rgba(34, 211, 238, .08), transparent 30%),
+            linear-gradient(145deg, #07111f 0%, #09182a 52%, #071321 100%);
     font-family: 'Manrope', 'Segoe UI', sans-serif;
 }
 
@@ -549,14 +559,11 @@ h1:focus {
  *   ========================================================= */
 @media (max-width: 900px) {
     .services-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
         max-width: 760px;
     }
 
-    .service-card:last-child {
-        grid-column: 1 / -1;
-        width: min(100%, 365px);
-        justify-self: center;
+    .service-card {
+        flex-basis: 300px;
     }
 }
 
@@ -570,7 +577,8 @@ h1:focus {
     }
 
     .services-grid {
-        grid-template-columns: 1fr;
+        flex-direction: column;
+        align-items: center;
         max-width: 430px;
         gap: 1rem;
     }
@@ -578,8 +586,9 @@ h1:focus {
     .service-card,
     .service-card:last-child {
         width: 100%;
+        max-width: 430px;
         min-height: 350px;
-        grid-column: auto;
+        flex: none;
         padding: 1.6rem 1.3rem 1.3rem;
     }
 
@@ -625,6 +634,9 @@ h1:focus {
     }
 }
 
+/* =========================================================
+ *   ACESSIBILIDADE — MOVIMENTO REDUZIDO
+ *   ========================================================= */
 @media (prefers-reduced-motion: reduce) {
     .service-card,
     .service-card-action,
@@ -638,8 +650,9 @@ h1:focus {
     }
 }
 
-
-/* Ajustes globais para o layout próprio da Infinity Soluções */
+/* =========================================================
+ *   AJUSTES GLOBAIS
+ *   ========================================================= */
 html, body {
     width: 100%;
     min-height: 100%;
@@ -663,11 +676,9 @@ body {
     box-sizing: border-box;
 }
 
-
 /* =========================================================
-   FOOTER GLOBAL — INFINITY SOLUÇÕES
-   Inspirado no rodapé da Placas Infinity
-   ========================================================= */
+ *   FOOTER GLOBAL — INFINITY SOLUÇÕES
+ *   ========================================================= */
 .infinity-site-layout {
     min-height: 100vh;
     display: flex;
@@ -721,4 +732,3 @@ body {
         gap: 7px;
     }
 }
-
