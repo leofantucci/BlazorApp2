@@ -2742,3 +2742,41 @@ h1:focus {
         transition-duration: 0.01ms !important;
     }
 }
+
+/* =========================================================
+ *   SELEÇÃO DE TEXTO — INTERFACE
+ *   ========================================================= */
+html,
+body,
+body * {
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+button,
+button *,
+.btn,
+.btn *,
+[role="button"],
+[role="button"] *,
+input,
+textarea,
+select,
+option,
+[contenteditable="true"],
+[contenteditable="true"] *,
+.card,
+.card *,
+.service-card,
+.service-card *,
+.product-card,
+.product-card *,
+.confirmation-card,
+.confirmation-card *,
+.profile-card,
+.profile-card *,
+.order-card,
+.order-card * {
+    -webkit-user-select: text;
+    user-select: text;
+}

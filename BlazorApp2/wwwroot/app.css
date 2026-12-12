@@ -1,4 +1,4 @@
-﻿html, body {
+html, body {
     font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
     min-height: 100vh;
     margin: 0;
@@ -2759,10 +2759,10 @@ input:not([type=checkbox]):not([type=radio]), select, textarea,
    Mantém o conteúdo e as permissões; padroniza apenas o layout.
    ======================================================== */
 .sidebar {
-    flex: 0 0 272px !important;
-    width: 272px !important;
-    min-width: 272px !important;
-    max-width: 272px !important;
+    flex: 0 0 252px !important;
+    width: 252px !important;
+    min-width: 252px !important;
+    max-width: 252px !important;
     overflow: hidden;
     background: #052f38 !important;
 }
@@ -3002,7 +3002,7 @@ input:not([type=checkbox]):not([type=radio]), select, textarea,
 
 @media (min-width: 992px) {
     .page { flex-direction: row !important; }
-    .page > main { flex: 1 1 0; width: calc(100% - 272px); min-width: 0; }
+    .page > main { flex: 1 1 0; width: calc(100% - 252px); min-width: 0; }
     .sidebar { position: sticky !important; top: 0 !important; height: 100vh !important; align-self: flex-start; overflow: visible !important;}
 }
 
@@ -4062,10 +4062,10 @@ input:not([type=checkbox]):not([type=radio]), select, textarea,
     .sidebar {
         position: sticky !important;
         top: 0;
-        flex: 0 0 272px !important;
-        width: 272px !important;
-        min-width: 272px !important;
-        max-width: 272px !important;
+        flex: 0 0 252px !important;
+        width: 252px !important;
+        min-width: 252px !important;
+        max-width: 252px !important;
         height: 100vh !important;
         transition:
                 width .3s ease,
@@ -4076,7 +4076,7 @@ input:not([type=checkbox]):not([type=radio]), select, textarea,
 
     .page > main {
         flex: 1 1 0;
-        width: calc(100% - 272px);
+        width: calc(100% - 252px);
         min-width: 0;
         transition: width .3s ease;
     }
@@ -4188,10 +4188,10 @@ input:not([type=checkbox]):not([type=radio]), select, textarea,
     .sidebar {
         position: sticky !important;
         top: 0 !important;
-        flex: 0 0 272px !important;
-        width: 272px !important;
-        min-width: 272px !important;
-        max-width: 272px !important;
+        flex: 0 0 252px !important;
+        width: 252px !important;
+        min-width: 252px !important;
+        max-width: 252px !important;
         height: 100vh !important;
         overflow: visible !important;
 
@@ -4204,7 +4204,7 @@ input:not([type=checkbox]):not([type=radio]), select, textarea,
 
     .page > main {
         flex: 1 1 0;
-        width: calc(100% - 272px);
+        width: calc(100% - 252px);
         min-width: 0;
         transition: width .3s ease;
     }
@@ -4329,35 +4329,48 @@ input:not([type=checkbox]):not([type=radio]), select, textarea,
     }
 }
 
-/* Evita selecionar acidentalmente textos da interface.
-   Mantém seleção em botões/cards e campos editáveis. */
+
+/* ========================================================
+   SELEÇÃO DE TEXTO — INTERFACE
+   Texto comum não fica selecionável; controles e cartões
+   preservam seleção quando isso é útil ao usuário.
+   ======================================================== */
+html,
 body,
 body * {
     -webkit-user-select: none;
     user-select: none;
 }
 
-body button,
-body .btn,
-body [role="button"],
-body .card,
-body .card *,
-body .card-personalizado,
-body .card-personalizado *,
-body .card-personalizado-2,
-body .card-personalizado-2 *,
-body .card-personalizado-3,
-body .card-personalizado-3 *,
-body input,
-body textarea,
-body select,
-body [contenteditable="true"] {
+button,
+button *,
+.btn,
+.btn *,
+[role="button"],
+[role="button"] *,
+input,
+textarea,
+select,
+option,
+[contenteditable="true"],
+[contenteditable="true"] *,
+.card,
+.card *,
+.card-personalizado,
+.card-personalizado *,
+.card-personalizado-2,
+.card-personalizado-2 *,
+.card-personalizado-3,
+.card-personalizado-3 *,
+[class*="card"],
+[class*="card"] *,
+.sidebar-desktop-toggle {
     -webkit-user-select: text;
     user-select: text;
 }
 
-/* O ícone/seta da alça não deve capturar seleção. */
-.sidebar-desktop-toggle {
+.sidebar-desktop-toggle,
+.sidebar-desktop-toggle * {
     -webkit-user-select: none !important;
     user-select: none !important;
 }

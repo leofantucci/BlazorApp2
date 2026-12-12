@@ -162,8 +162,9 @@ h1:focus {
 .service-card {
     position: relative;
     display: flex;
-    flex: 1 1 300px;
-    width: 100%;
+    /* Largura controlada: centraliza também a última linha incompleta. */
+    flex: 0 1 340px;
+    width: auto;
     max-width: 370px;
     min-height: 390px;
     flex-direction: column;
@@ -731,4 +732,42 @@ body {
         flex-direction: column;
         gap: 7px;
     }
+}
+
+/* =========================================================
+ *   SELEÇÃO DE TEXTO — INTERFACE
+ *   ========================================================= */
+html,
+body,
+body * {
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+button,
+button *,
+.btn,
+.btn *,
+[role="button"],
+[role="button"] *,
+input,
+textarea,
+select,
+option,
+[contenteditable="true"],
+[contenteditable="true"] *,
+.card,
+.card *,
+.service-card,
+.service-card *,
+.product-card,
+.product-card *,
+.confirmation-card,
+.confirmation-card *,
+.profile-card,
+.profile-card *,
+.order-card,
+.order-card * {
+    -webkit-user-select: text;
+    user-select: text;
 }
