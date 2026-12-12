@@ -1,0 +1,282 @@
+@page "/saiba-mais"
+@using Microsoft.AspNetCore.Authorization
+@attribute [AllowAnonymous]
+
+<PageTitle>Infinity Soluções - Como Funciona o Sistema</PageTitle>
+
+<div class="saiba-mais-page">
+
+    <!-- HERO -->
+    <section class="sm-hero">
+        <span class="sm-eyebrow">GUIA COMPLETO · INFINITY SOLUÇÕES</span>
+        <h1 class="sm-titulo">Do primeiro contato à primeira venda.</h1>
+        <p class="sm-subtitulo">
+            Veja em poucos minutos como funciona o sistema de gestão criado para empresas de
+            <strong>Impressão 3D</strong>. Um passo a passo pensado para você começar a organizar
+            seu negócio com clareza e produtividade.
+        </p>
+
+        <div class="sm-hero-cta">
+            <a href="/cadastro" class="btn btn-primary sm-cta-primario">
+                <i class="bi bi-rocket-takeoff"></i> Começar agora
+            </a>
+            <a href="#passos" class="btn btn-secondary sm-cta-secundario">
+                <i class="bi bi-arrow-down-circle"></i> Ver passo a passo
+            </a>
+        </div>
+
+        <div class="sm-hero-metricas">
+            <div class="sm-hero-metrica">
+                <strong>10</strong>
+                <span>passos organizados</span>
+            </div>
+            <div class="sm-hero-metrica">
+                <strong>100%</strong>
+                <span>focado em 3D</span>
+            </div>
+            <div class="sm-hero-metrica">
+                <strong>0</strong>
+                <span>planilhas manuais</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- TIMELINE DE PASSOS -->
+    <section id="passos" class="sm-timeline" aria-label="Passo a passo do sistema">
+
+        <!-- Passo 1 -->
+        <article class="sm-passo">
+            <div class="sm-passo-marcador">
+                <span class="sm-passo-numero">1</span>
+            </div>
+            <div class="sm-passo-conteudo">
+                <header class="sm-passo-header">
+                    <span class="sm-passo-tag">Primeiro contato</span>
+                    <h2>Entre em contato</h2>
+                    <p>Faça seu cadastro no site e conte rapidamente sobre a área de atuação da sua empresa. É a partir daqui que entendemos o seu negócio.</p>
+                </header>
+                <div class="sm-video-placeholder" role="img" aria-label="Vídeo demonstrativo do cadastro">
+                    <i class="bi bi-play-circle"></i>
+                    <span>Vídeo: como fazer seu cadastro</span>
+                </div>
+                <div class="sm-passo-acoes">
+                    <a href="/cadastro" class="btn btn-primary">
+                        <i class="bi bi-person-plus"></i> Fazer cadastro
+                    </a>
+                </div>
+            </div>
+        </article>
+
+        <!-- Passo 1.5 -->
+        <article class="sm-passo">
+            <div class="sm-passo-marcador">
+                <span class="sm-passo-numero">1.5</span>
+            </div>
+            <div class="sm-passo-conteudo">
+                <header class="sm-passo-header">
+                    <span class="sm-passo-tag">Ativação</span>
+                    <h2>Realize o pagamento</h2>
+                    <p>Após o cadastro, você será direcionado para a etapa de pagamento. Assim que confirmado, sua conta é liberada.</p>
+                </header>
+                <div class="sm-info-destaque">
+                    <i class="bi bi-shield-check"></i>
+                    <div>
+                        <strong>Ambiente seguro</strong>
+                        <span>O processo de pagamento é simples e confiável. Você recebe a confirmação por email.</span>
+                    </div>
+                </div>
+            </div>
+        </article>
+
+        <!-- Passo 2 -->
+        <article class="sm-passo">
+            <div class="sm-passo-marcador">
+                <span class="sm-passo-numero">2</span>
+            </div>
+            <div class="sm-passo-conteudo">
+                <header class="sm-passo-header">
+                    <span class="sm-passo-tag">Acesso</span>
+                    <h2>Faça login</h2>
+                    <p>Após o cadastro, você receberá suas credenciais no email. Utilize-as para entrar no sistema.</p>
+                </header>
+                <div class="sm-video-placeholder" role="img" aria-label="Vídeo demonstrativo do login">
+                    <i class="bi bi-play-circle"></i>
+                    <span>Vídeo: como fazer login</span>
+                </div>
+                <div class="sm-passo-acoes">
+                    <a href="/" class="btn btn-primary">
+                        <i class="bi bi-box-arrow-in-right"></i> Fazer login
+                    </a>
+                </div>
+            </div>
+        </article>
+
+        <!-- Passo 3 -->
+        <article class="sm-passo">
+            <div class="sm-passo-marcador"><span class="sm-passo-numero">3</span></div>
+            <div class="sm-passo-conteudo">
+                <header class="sm-passo-header">
+                    <span class="sm-passo-tag">Equipamentos</span>
+                    <h2>Impressoras</h2>
+                    <p>Gerencie as impressoras 3D que você utiliza na sua empresa. Tenha controle de cada equipamento em um só lugar.</p>
+                </header>
+                <div class="sm-video-placeholder"><i class="bi bi-play-circle"></i><span>Vídeo: cadastro de impressoras</span></div>
+            </div>
+        </article>
+
+        <!-- Passo 4 -->
+        <article class="sm-passo">
+            <div class="sm-passo-marcador"><span class="sm-passo-numero">4</span></div>
+            <div class="sm-passo-conteudo">
+                <header class="sm-passo-header">
+                    <span class="sm-passo-tag">Cadeia de suprimentos</span>
+                    <h2>Fornecedores</h2>
+                    <p>Cadastre seus fornecedores de matérias-primas, embalagens e demais insumos. Rastreie de onde vem cada item.</p>
+                </header>
+                <div class="sm-video-placeholder"><i class="bi bi-play-circle"></i><span>Vídeo: cadastro de fornecedores</span></div>
+            </div>
+        </article>
+
+        <!-- Passo 5 -->
+        <article class="sm-passo">
+            <div class="sm-passo-marcador"><span class="sm-passo-numero">5</span></div>
+            <div class="sm-passo-conteudo">
+                <header class="sm-passo-header">
+                    <span class="sm-passo-tag">Insumos</span>
+                    <h2>Matérias-Primas</h2>
+                    <p>Cadastre seus filamentos e outras matérias-primas. Tenha controle de estoque, custo e consumo por impressão.</p>
+                </header>
+                <div class="sm-video-placeholder"><i class="bi bi-play-circle"></i><span>Vídeo: cadastro de matérias-primas</span></div>
+            </div>
+        </article>
+
+        <!-- Passo 6 -->
+        <article class="sm-passo">
+            <div class="sm-passo-marcador"><span class="sm-passo-numero">6</span></div>
+            <div class="sm-passo-conteudo">
+                <header class="sm-passo-header">
+                    <span class="sm-passo-tag">Produção</span>
+                    <h2>Peças 3D</h2>
+                    <p>Cadastre as peças que sua empresa imprime. Defina pesos, tempos e composições para calcular custos com precisão.</p>
+                </header>
+                <div class="sm-video-placeholder"><i class="bi bi-play-circle"></i><span>Vídeo: cadastro de peças 3D</span></div>
+            </div>
+        </article>
+
+        <!-- Passo 7 -->
+        <article class="sm-passo">
+            <div class="sm-passo-marcador"><span class="sm-passo-numero">7</span></div>
+            <div class="sm-passo-conteudo">
+                <header class="sm-passo-header">
+                    <span class="sm-passo-tag">Catálogo</span>
+                    <h2>Produtos</h2>
+                    <p>Cadastre seus produtos finais, compostos por uma ou mais peças. Monte combinações e prepare seu catálogo de venda.</p>
+                </header>
+                <div class="sm-video-placeholder"><i class="bi bi-play-circle"></i><span>Vídeo: cadastro de produtos</span></div>
+            </div>
+        </article>
+
+        <!-- Passo 8 -->
+        <article class="sm-passo">
+            <div class="sm-passo-marcador"><span class="sm-passo-numero">8</span></div>
+            <div class="sm-passo-conteudo">
+                <header class="sm-passo-header">
+                    <span class="sm-passo-tag">Relacionamento</span>
+                    <h2>Clientes</h2>
+                    <p>Cadastre seus clientes e mantenha um histórico de compras. Tenha o relacionamento organizado em um só lugar.</p>
+                </header>
+                <div class="sm-video-placeholder"><i class="bi bi-play-circle"></i><span>Vídeo: cadastro de clientes</span></div>
+            </div>
+        </article>
+
+        <!-- Passo 9 -->
+        <article class="sm-passo">
+            <div class="sm-passo-marcador"><span class="sm-passo-numero">9</span></div>
+            <div class="sm-passo-conteudo">
+                <header class="sm-passo-header">
+                    <span class="sm-passo-tag">Logística</span>
+                    <h2>Embalagens</h2>
+                    <p>Vai enviar um produto? Tenha controle total da embalagem utilizada em cada envio e evite desperdícios.</p>
+                </header>
+                <div class="sm-video-placeholder"><i class="bi bi-play-circle"></i><span>Vídeo: cadastro de embalagens</span></div>
+            </div>
+        </article>
+
+        <!-- Passo 10 -->
+        <article class="sm-passo">
+            <div class="sm-passo-marcador"><span class="sm-passo-numero">10</span></div>
+            <div class="sm-passo-conteudo">
+                <header class="sm-passo-header">
+                    <span class="sm-passo-tag">Resultado</span>
+                    <h2>Vendas</h2>
+                    <p>Por fim, gerencie suas vendas com controle total: produtos, clientes, frete, embalagem e lucro em cada pedido.</p>
+                </header>
+                <div class="sm-video-placeholder"><i class="bi bi-play-circle"></i><span>Vídeo: gerenciamento de vendas</span></div>
+            </div>
+        </article>
+
+    </section>
+
+    <!-- SEÇÃO DE RECURSOS EXTRAS -->
+    <section class="sm-recursos" aria-label="Recursos do sistema">
+        <header class="sm-recursos-header">
+            <span class="sm-eyebrow">E TEM MAIS</span>
+            <h2>Recursos que vão além do cadastro</h2>
+            <p>Ferramentas pensadas para acelerar sua rotina e dar clareza sobre o seu negócio.</p>
+        </header>
+
+        <div class="sm-recursos-grid">
+            <article class="sm-recurso-card">
+                <div class="sm-recurso-icone"><i class="bi bi-house-door"></i></div>
+                <h3>Página Inicial</h3>
+                <p>Conheça seu novo ambiente de trabalho e acesse rapidamente o que importa.</p>
+                <div class="sm-video-placeholder sm-video-mini">
+                    <i class="bi bi-play-circle"></i><span>Tour pela página inicial</span>
+                </div>
+            </article>
+
+            <article class="sm-recurso-card">
+                <div class="sm-recurso-icone"><i class="bi bi-bar-chart-line"></i></div>
+                <h3>Dashboard</h3>
+                <p>Gráficos, indicadores e métricas em tempo real para decisões mais seguras.</p>
+                <div class="sm-video-placeholder sm-video-mini">
+                    <i class="bi bi-play-circle"></i><span>Conheça o dashboard</span>
+                </div>
+            </article>
+
+            <article class="sm-recurso-card">
+                <div class="sm-recurso-icone"><i class="bi bi-list-nested"></i></div>
+                <h3>Barra de Navegação</h3>
+                <p>Navegue com agilidade entre módulos e encontre tudo com poucos cliques.</p>
+                <div class="sm-video-placeholder sm-video-mini">
+                    <i class="bi bi-play-circle"></i><span>Conheça a navegação</span>
+                </div>
+            </article>
+        </div>
+    </section>
+
+    <!-- CTA FINAL -->
+    <section class="sm-cta-final">
+        <div class="sm-cta-final-conteudo">
+            <span class="sm-eyebrow">PRONTO PARA COMEÇAR?</span>
+            <h2>Crie sua conta agora.</h2>
+            <p>Leve a gestão da sua empresa de impressão 3D para o próximo nível com a Infinity Soluções.</p>
+        </div>
+        <div class="sm-cta-final-acoes">
+            <a href="/cadastro" class="btn btn-primary sm-cta-primario">
+                <i class="bi bi-rocket-takeoff"></i> Fazer cadastro
+            </a>
+        </div>
+    </section>
+
+</div>
+
+@code {
+[SupplyParameterFromQuery(Name = "erro")]
+public string? ErroParam { get; set; }
+
+[SupplyParameterFromQuery(Name = "returnUrl")]
+public string? ReturnUrl { get; set; }
+
+private bool TemErro => !string.IsNullOrEmpty(ErroParam);
+}
