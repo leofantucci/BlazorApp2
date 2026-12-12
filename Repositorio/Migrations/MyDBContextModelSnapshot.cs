@@ -197,6 +197,16 @@ namespace Repositorio.Migrations
                     b.ToTable("ConfiguracaoLoja", (string)null);
                 });
 
+            modelBuilder.Entity("TechToysDominio.UsuarioEmpresa", b =>
+                {
+                    b.HasOne("TechToysDominio.Empresa", "Empresa")
+                        .WithMany().HasForeignKey("EmpresaId").OnDelete(DeleteBehavior.Restrict).IsRequired();
+                    b.HasOne("TechToysDominio.Usuario", "Usuario")
+                        .WithMany().HasForeignKey("UsuarioId").OnDelete(DeleteBehavior.Cascade).IsRequired();
+                    b.Navigation("Empresa");
+                    b.Navigation("Usuario");
+                });
+
             modelBuilder.Entity("TechToysDominio.ControleComercial", b =>
                 {
                     b.Property<int>("Id")
@@ -899,6 +909,40 @@ namespace Repositorio.Migrations
                     b.ToTable("QRCode");
                 });
 
+            modelBuilder.Entity("TechToysDominio.Empresa", b =>
+                {
+                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("integer");
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+                    b.Property<bool>("Ativo").HasColumnType("boolean");
+                    b.Property<string>("CNPJ").IsRequired().HasMaxLength(20).HasColumnType("character varying(20)");
+                    b.Property<string>("CPF").IsRequired().HasMaxLength(14).HasColumnType("character varying(14)");
+                    b.Property<DateTime>("DataCadastro").HasColumnType("timestamp with time zone");
+                    b.Property<string>("Email").IsRequired().HasMaxLength(150).HasColumnType("character varying(150)");
+                    b.Property<string>("Endereco").IsRequired().HasMaxLength(250).HasColumnType("character varying(250)");
+                    b.Property<string>("Nome").IsRequired().HasMaxLength(100).HasColumnType("character varying(100)");
+                    b.Property<string>("Nome_Fantasia").IsRequired().HasMaxLength(100).HasColumnType("character varying(100)");
+                    b.Property<string>("Telefone").IsRequired().HasMaxLength(20).HasColumnType("character varying(20)");
+                    b.Property<int>("Tipo").HasColumnType("integer");
+                    b.HasKey("Id");
+                    b.HasIndex("Nome");
+                    b.ToTable("Empresa");
+                });
+
+            modelBuilder.Entity("TechToysDominio.UsuarioEmpresa", b =>
+                {
+                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("integer");
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+                    b.Property<bool>("Ativo").HasColumnType("boolean");
+                    b.Property<DateTime>("DataVinculo").HasColumnType("timestamp with time zone");
+                    b.Property<int>("EmpresaId").HasColumnType("integer");
+                    b.Property<string>("Papel").IsRequired().HasMaxLength(20).HasColumnType("character varying(20)");
+                    b.Property<int>("UsuarioId").HasColumnType("integer");
+                    b.HasKey("Id");
+                    b.HasIndex("EmpresaId");
+                    b.HasIndex("UsuarioId", "EmpresaId").IsUnique();
+                    b.ToTable("UsuarioEmpresa");
+                });
+
             modelBuilder.Entity("TechToysDominio.Usuario", b =>
                 {
                     b.Property<int>("Id")
@@ -1153,6 +1197,16 @@ namespace Repositorio.Migrations
                         .HasFilter("\"TipoUsuario\" = 'Comercial'");
 
                     b.HasDiscriminator().HasValue("Comercial");
+                });
+
+            modelBuilder.Entity("TechToysDominio.UsuarioEmpresa", b =>
+                {
+                    b.HasOne("TechToysDominio.Empresa", "Empresa")
+                        .WithMany().HasForeignKey("EmpresaId").OnDelete(DeleteBehavior.Restrict).IsRequired();
+                    b.HasOne("TechToysDominio.Usuario", "Usuario")
+                        .WithMany().HasForeignKey("UsuarioId").OnDelete(DeleteBehavior.Cascade).IsRequired();
+                    b.Navigation("Empresa");
+                    b.Navigation("Usuario");
                 });
 
             modelBuilder.Entity("TechToysDominio.ControleComercial", b =>

@@ -20,6 +20,8 @@ namespace Repositorio
         public DbSet<PecaMateriaPrima> PecaMateriaPrima { get; set; }
         public DbSet<Venda> Venda { get; set; }
         public DbSet<Usuario> Usuario { get; set; }
+        public DbSet<Empresa> Empresa { get; set; }
+        public DbSet<UsuarioEmpresa> UsuarioEmpresa { get; set; }
         public DbSet<QRCode> QRCode { get; set; }
         public DbSet<PlacaNFC> PlacaNFC { get; set; }
         public DbSet<PlacaNFCCard> PlacaNFCCard { get; set; }
@@ -43,6 +45,31 @@ namespace Repositorio
         {
 
             base.OnModelCreating(modelBuilder);
+
+            modelBuilder.Entity<Empresa>(entity =>
+            {
+                entity.ToTable("Empresa");
+                entity.HasKey(x => x.Id);
+                entity.Property(x => x.Nome).HasMaxLength(100).IsRequired();
+                entity.Property(x => x.CNPJ).HasMaxLength(20);
+                entity.Property(x => x.CPF).HasMaxLength(14);
+                entity.Property(x => x.Nome_Fantasia).HasMaxLength(100);
+                entity.Property(x => x.Email).HasMaxLength(150);
+                entity.Property(x => x.Telefone).HasMaxLength(20);
+                entity.Property(x => x.Endereco).HasMaxLength(250);
+                entity.Property(x => x.Tipo).HasConversion<int>();
+                entity.HasIndex(x => x.Nome);
+            });
+
+            modelBuilder.Entity<UsuarioEmpresa>(entity =>
+            {
+                entity.ToTable("UsuarioEmpresa");
+                entity.HasKey(x => x.Id);
+                entity.Property(x => x.Papel).HasMaxLength(20).IsRequired();
+                entity.HasIndex(x => new { x.UsuarioId, x.EmpresaId }).IsUnique();
+                entity.HasOne(x => x.Usuario).WithMany().HasForeignKey(x => x.UsuarioId).OnDelete(DeleteBehavior.Cascade);
+                entity.HasOne(x => x.Empresa).WithMany().HasForeignKey(x => x.EmpresaId).OnDelete(DeleteBehavior.Restrict);
+            });
 
             modelBuilder.Entity<Cliente>(entity =>
             {

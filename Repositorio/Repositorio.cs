@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.EntityFrameworkCore;
@@ -1148,6 +1148,52 @@ namespace Repositorio
             db.SaveChanges();
         }
 
+
+        public Empresa ObterEmpresaDoUsuarioAtual()
+        {
+            var login = _usuarioAtual.ObterUsuarioAsync().GetAwaiter().GetResult();
+            if (string.IsNullOrWhiteSpace(login) || login == "Sistema")
+                throw new UnauthorizedAccessException("Usuário não autenticado.");
+            using var db = _contextFactory.CreateDbContext();
+            var empresa = (from vinculo in db.UsuarioEmpresa.AsNoTracking()
+                           join usuario in db.Usuario.AsNoTracking() on vinculo.UsuarioId equals usuario.Id
+                           join emp in db.Empresa.AsNoTracking() on vinculo.EmpresaId equals emp.Id
+                           where usuario.Login == login && usuario.Ativo && EF.Property<string>(usuario, "TipoUsuario") == "Interno" && vinculo.Ativo && emp.Ativo
+                           orderby emp.Id
+                           select emp).FirstOrDefault();
+            return empresa ?? throw new InvalidOperationException("Sua conta ainda não está vinculada a uma empresa.");
+        }
+
+        public void AtualizarEmpresaDoUsuarioAtual(Empresa dados)
+        {
+            ExigirPapel("admin", "gerente");
+            if (dados == null) throw new ArgumentNullException(nameof(dados));
+            var login = _usuarioAtual.ObterUsuarioAsync().GetAwaiter().GetResult();
+            using var db = _contextFactory.CreateDbContext();
+            var vinculo = (from v in db.UsuarioEmpresa
+                           join u in db.Usuario on v.UsuarioId equals u.Id
+                           where u.Login == login && EF.Property<string>(u, "TipoUsuario") == "Interno" && v.Ativo && u.Ativo && (v.Papel == "gerente" || v.Papel == "admin")
+                           orderby v.EmpresaId
+                           select v).FirstOrDefault();
+            if (vinculo == null) throw new UnauthorizedAccessException("Somente gerente da empresa pode editar seus dados.");
+            var empresa = db.Empresa.FirstOrDefault(x => x.Id == vinculo.EmpresaId && x.Ativo)
+                ?? throw new InvalidOperationException("Empresa não encontrada.");
+
+            var nome = (dados.Nome ?? string.Empty).Trim();
+            if (string.IsNullOrWhiteSpace(nome) || nome.Length > 100) throw new ArgumentException("Informe um nome de empresa com até 100 caracteres.");
+            if (!string.IsNullOrWhiteSpace(dados.Email) && !new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(dados.Email))
+                throw new ArgumentException("Informe um e-mail válido.");
+            empresa.Nome = nome;
+            empresa.Nome_Fantasia = (dados.Nome_Fantasia ?? string.Empty).Trim();
+            empresa.Tipo = dados.Tipo;
+            empresa.CNPJ = (dados.CNPJ ?? string.Empty).Trim();
+            empresa.CPF = (dados.CPF ?? string.Empty).Trim();
+            empresa.Email = (dados.Email ?? string.Empty).Trim();
+            empresa.Telefone = (dados.Telefone ?? string.Empty).Trim();
+            empresa.Endereco = (dados.Endereco ?? string.Empty).Trim();
+            db.SaveChanges();
+        }
+
         public Usuario? ValidarUsuario(string login, string senha)
         {
             if (string.IsNullOrWhiteSpace(login) || string.IsNullOrEmpty(senha) || login.Length > 100 || senha.Length > 1024)
@@ -1212,6 +1258,9 @@ namespace Repositorio
             admin.SenhaHash = new Microsoft.AspNetCore.Identity.PasswordHasher<Usuario>().HashPassword(admin, senha);
             db.Usuario.Add(admin);
             db.SaveChanges();
+            var empresaInicial = db.Empresa.FirstOrDefault(x => x.Nome == "Infinity Soluções");
+            if (empresaInicial != null) db.UsuarioEmpresa.Add(new UsuarioEmpresa { UsuarioId = admin.Id, EmpresaId = empresaInicial.Id, Papel = "admin" });
+            db.SaveChanges();
             transacao.Commit();
             return true;
         }
@@ -1235,6 +1284,13 @@ namespace Repositorio
             novo.SenhaHash = new Microsoft.AspNetCore.Identity.PasswordHasher<Usuario>().HashPassword(novo, senha);
 
             db.Usuario.Add(novo);
+            db.SaveChanges();
+            var empresaAtual = (from v in db.UsuarioEmpresa
+                                join u in db.Usuario on v.UsuarioId equals u.Id
+                                where u.Login == _usuarioAtual.ObterUsuarioAsync().GetAwaiter().GetResult() && v.Ativo
+                                orderby v.EmpresaId select v.EmpresaId).FirstOrDefault();
+            if (empresaAtual <= 0) empresaAtual = db.Empresa.Where(x => x.Nome == "Infinity Soluções").Select(x => x.Id).FirstOrDefault();
+            if (empresaAtual > 0) db.UsuarioEmpresa.Add(new UsuarioEmpresa { UsuarioId = novo.Id, EmpresaId = empresaAtual, Papel = role });
             db.SaveChanges();
             return novo;
         }

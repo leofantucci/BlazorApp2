@@ -1,0 +1,70 @@
+@page "/empresa"
+@rendermode InteractiveServer
+@attribute [Authorize(Roles = "admin, gerente")]
+
+@using System.ComponentModel.DataAnnotations
+@using TechToysDominio
+@using Repositorio
+@inject RepositorioTechToys RepositorioTechToys
+
+<PageTitle>Minha empresa - Infinity</PageTitle>
+
+<div class="centralizado">
+    <div class="faixaNinja corSecundaria"><p>Dados da empresa</p></div>
+    <div class="blueprint blueprint-2">
+        @if (!string.IsNullOrWhiteSpace(mensagem))
+        { <div class="alert @(sucesso ? "alert-success" : "alert-danger")" role="status">@mensagem</div> }
+        @if (carregando)
+        { <p>Carregando dados da empresa...</p> }
+        else if (empresa != null)
+        {
+            <EditForm Model="empresa" OnValidSubmit="Salvar">
+                <DataAnnotationsValidator />
+                <ValidationSummary />
+                <label class="texto-padrao-1" for="empresa-nome">Razão social / Nome</label>
+                <InputText id="empresa-nome" class="entrada" maxlength="100" @bind-Value="empresa.Nome" />
+                <label class="texto-padrao-1" for="empresa-fantasia">Nome fantasia</label>
+                <InputText id="empresa-fantasia" class="entrada" maxlength="100" @bind-Value="empresa.Nome_Fantasia" />
+                <label class="texto-padrao-1" for="empresa-tipo">Tipo de empresa</label>
+                <InputSelect id="empresa-tipo" class="entrada" @bind-Value="empresa.Tipo">
+                    <option value="1">Pessoa física</option><option value="2">Pessoa jurídica</option>
+                </InputSelect>
+                @if (empresa.Tipo == TipoEmpresa.PessoaJuridica)
+                { <label class="texto-padrao-1" for="empresa-cnpj">CNPJ</label><InputText id="empresa-cnpj" class="entrada" maxlength="20" @bind-Value="empresa.CNPJ" /> }
+                else
+                { <label class="texto-padrao-1" for="empresa-cpf">CPF</label><InputText id="empresa-cpf" class="entrada" maxlength="14" @bind-Value="empresa.CPF" /> }
+                <label class="texto-padrao-1" for="empresa-email">E-mail</label>
+                <InputText id="empresa-email" type="email" class="entrada" maxlength="150" @bind-Value="empresa.Email" />
+                <label class="texto-padrao-1" for="empresa-telefone">Telefone</label>
+                <InputText id="empresa-telefone" class="entrada" maxlength="20" @bind-Value="empresa.Telefone" />
+                <label class="texto-padrao-1" for="empresa-endereco">Endereço</label>
+                <InputText id="empresa-endereco" class="entrada" maxlength="250" @bind-Value="empresa.Endereco" />
+                <button type="submit" class="btn btn-personalizado corSecundaria" disabled="salvando">@(salvando ? "Salvando..." : "Salvar alterações")</button>
+            </EditForm>
+        }
+    </div>
+</div>
+
+@code {
+    private Empresa? empresa;
+    private bool carregando = true;
+    private bool salvando;
+    private bool sucesso;
+    private string mensagem = string.Empty;
+
+    protected override void OnInitialized()
+    {
+        try { empresa = RepositorioTechToys.ObterEmpresaDoUsuarioAtual(); }
+        catch { mensagem = "Não foi possível carregar os dados da empresa vinculada à sua conta."; }
+        finally { carregando = false; }
+    }
+
+    private void Salvar()
+    {
+        if (empresa == null || salvando) return;
+        salvando = true;
+        try { RepositorioTechToys.AtualizarEmpresaDoUsuarioAtual(empresa); mensagem = "Dados da empresa atualizados com sucesso."; sucesso = true; }
+        catch (Exception ex) { mensagem = ex is ArgumentException or UnauthorizedAccessException ? ex.Message : "Não foi possível salvar os dados da empresa."; sucesso = false; }
+        finally { salvando = false; }
+    }
+}
