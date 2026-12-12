@@ -1,0 +1,151 @@
+@page "/cadastro"
+@rendermode InteractiveServer
+
+@using System.ComponentModel.DataAnnotations
+@using BlazorApp2.Services
+@inject EmailService EmailService
+@inject ILogger<Cadastro> Logger
+
+<PageTitle>Cadastro de Interessados | Infinity Soluções</PageTitle>
+
+<main class="custom-services-page">
+    <div class="custom-services-shell">
+        <a class="back-link" href="/saiba-mais" aria-label="Voltar para a página inicial">
+            <span aria-hidden="true">←</span> Voltar para o início
+        </a>
+
+        <section class="custom-services-intro">
+            <span class="custom-eyebrow">GESTÃO INTELIGENTE PARA SUA EMPRESA</span>
+            <h1>Quer conhecer o <span>sistema Infinity?</span></h1>
+            <p class="custom-lead">
+                Otimize sua gestão, ganhe tempo e controle tudo em um só lugar.
+                Cadastre-se para uma demonstração!
+            </p>
+            <p class="custom-supporting">
+                Preencha os dados da sua empresa ou pessoais. Nossa equipe entrará em contato
+                para apresentar o sistema e entender como podemos ajudar o seu negócio.
+            </p>
+        </section>
+
+        <section class="contact-panel">
+            <div class="contact-panel-heading">
+                <div>
+                    <span class="form-eyebrow">VAMOS CONVERSAR</span>
+                    <h2>Cadastre seu interesse</h2>
+                    <p>Preencha os campos abaixo para demonstrar seu interesse no sistema de gestão.</p>
+                </div>
+                <div class="contact-symbol" aria-hidden="true">✦</div>
+            </div>
+
+            <EditForm Model="@_modelo" OnValidSubmit="@EnviarInteresse">
+                <DataAnnotationsValidator />
+
+                <div class="form-field">
+                    <label for="nome">Nome do responsável</label>
+                    <InputText id="nome" @bind-Value="_modelo.Nome"
+                               placeholder="Como podemos chamar você?" autocomplete="name" />
+                    <ValidationMessage For="@(() => _modelo.Nome)" />
+                </div>
+
+                <div class="form-field">
+                    <label for="empresa">Nome da empresa (opcional)</label>
+                    <InputText id="empresa" @bind-Value="_modelo.Empresa"
+                               placeholder="Caso represente uma empresa" autocomplete="organization" />
+                    <ValidationMessage For="@(() => _modelo.Empresa)" />
+                </div>
+
+                <div class="form-field">
+                    <label for="contato">E-mail ou telefone</label>
+                    <InputText id="contato" @bind-Value="_modelo.Contato"
+                               placeholder="Seu e-mail ou número com DDD" autocomplete="email" />
+                    <ValidationMessage For="@(() => _modelo.Contato)" />
+                </div>
+
+                <div class="form-field">
+                    <label for="segmento">Segmento de atuação</label>
+                    <InputText id="segmento" @bind-Value="_modelo.Segmento"
+                               placeholder="Ex.: Comércio, Serviços, Indústria, Alimentação..." />
+                    <ValidationMessage For="@(() => _modelo.Segmento)" />
+                </div>
+
+                <div class="form-field">
+                    <label for="descricao">O que você busca no sistema?</label>
+                    <InputTextArea id="descricao" @bind-Value="_modelo.Descricao"
+                                   placeholder="Conte o que você gostaria de organizar, automatizar ou melhorar na gestão do seu negócio..."
+                                   rows="6" />
+                    <ValidationMessage For="@(() => _modelo.Descricao)" />
+                </div>
+
+                <div class="form-submit-area">
+                    <button type="submit" class="submit-interest" disabled="@enviando">
+                        @(enviando ? "Enviando..." : "Quero conhecer o sistema")
+                        <span aria-hidden="true">↗</span>
+                    </button>
+                    <span class="privacy-note">Seus dados serão utilizados somente para entrarmos em contato sobre o sistema de gestão Infinity.</span>
+                </div>
+            </EditForm>
+
+            @if (!string.IsNullOrWhiteSpace(mensagem))
+            {
+                <div class="form-feedback" role="status">@mensagem</div>
+            }
+        </section>
+
+    </div>
+</main>
+
+@code {
+    private InteresseFormulario _modelo = new();
+    private string mensagem = string.Empty;
+    private bool enviando = false;
+
+    private async Task EnviarInteresse()
+    {
+        enviando = true;
+        mensagem = string.Empty;
+
+        try
+        {
+            await EmailService.EnviarInteresseAsync(
+                _modelo.Nome,
+                _modelo.Empresa,
+                _modelo.Contato,
+                _modelo.Segmento,
+                _modelo.Descricao);
+
+            mensagem = "Recebemos seu interesse! Entraremos em contato em breve.";
+            _modelo = new InteresseFormulario();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Falha ao enviar e-mail de interesse");
+            mensagem = "Não foi possível enviar agora. Tente novamente em instantes.";
+        }
+        finally
+        {
+            enviando = false;
+        }
+    }
+
+    private sealed class InteresseFormulario
+    {
+        [Required(ErrorMessage = "Informe seu nome.")]
+        [StringLength(100, ErrorMessage = "O nome deve ter no máximo 100 caracteres.")]
+        public string Nome { get; set; } = string.Empty;
+
+        [StringLength(120, ErrorMessage = "O nome da empresa deve ter no máximo 120 caracteres.")]
+        public string Empresa { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Informe um e-mail ou telefone para contato.")]
+        [StringLength(160, ErrorMessage = "O contato deve ter no máximo 160 caracteres.")]
+        public string Contato { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Informe o segmento de atuação.")]
+        [StringLength(100, ErrorMessage = "O segmento deve ter no máximo 100 caracteres.")]
+        public string Segmento { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Conte brevemente o que você busca no sistema.")]
+        [StringLength(3000, MinimumLength = 10, ErrorMessage = "A descrição deve ter entre 10 e 3000 caracteres.")]
+        public string Descricao { get; set; } = string.Empty;
+    }
+}

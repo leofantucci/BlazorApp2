@@ -14,6 +14,7 @@ using System.Net;
 using Repositorio;
 using BlazorApp2.Components;
 using BlazorApp2.Services;
+using Resend;
 
 DatabaseEnvironment.Load();
 
@@ -158,6 +159,16 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
         }
     }
 });
+
+builder.Services.AddOptions();
+builder.Services.AddHttpClient<ResendClient>();
+builder.Services.Configure<ResendClientOptions>(o =>
+{
+    o.ApiToken = builder.Configuration["Resend:ApiToken"]
+                 ?? throw new InvalidOperationException("Resend:ApiToken não configurada.");
+});
+builder.Services.AddTransient<IResend, ResendClient>();
+builder.Services.AddScoped<EmailService>();
 
 // =========================================================================
 // A partir daqui, a coleção de serviços vira somente leitura (Read-Only)

@@ -12,6 +12,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BlazorApp2.Tests", "BlazorA
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PlacasInfinity.Web", "PlacasInfinity.Web\PlacasInfinity.Web.csproj", "{A2C28CBA-0319-4C59-8249-09529FC007C0}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "InfinitySolucoes", "InfinitySolucoes\InfinitySolucoes.csproj", "{5218D566-EA38-4E66-9AD6-C239FD2DFD49}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -82,6 +84,18 @@ Global
 		{A2C28CBA-0319-4C59-8249-09529FC007C0}.Release|x64.Build.0 = Release|Any CPU
 		{A2C28CBA-0319-4C59-8249-09529FC007C0}.Release|x86.ActiveCfg = Release|Any CPU
 		{A2C28CBA-0319-4C59-8249-09529FC007C0}.Release|x86.Build.0 = Release|Any CPU
+		{5218D566-EA38-4E66-9AD6-C239FD2DFD49}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5218D566-EA38-4E66-9AD6-C239FD2DFD49}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5218D566-EA38-4E66-9AD6-C239FD2DFD49}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{5218D566-EA38-4E66-9AD6-C239FD2DFD49}.Debug|x64.Build.0 = Debug|Any CPU
+		{5218D566-EA38-4E66-9AD6-C239FD2DFD49}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{5218D566-EA38-4E66-9AD6-C239FD2DFD49}.Debug|x86.Build.0 = Debug|Any CPU
+		{5218D566-EA38-4E66-9AD6-C239FD2DFD49}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5218D566-EA38-4E66-9AD6-C239FD2DFD49}.Release|Any CPU.Build.0 = Release|Any CPU
+		{5218D566-EA38-4E66-9AD6-C239FD2DFD49}.Release|x64.ActiveCfg = Release|Any CPU
+		{5218D566-EA38-4E66-9AD6-C239FD2DFD49}.Release|x64.Build.0 = Release|Any CPU
+		{5218D566-EA38-4E66-9AD6-C239FD2DFD49}.Release|x86.ActiveCfg = Release|Any CPU
+		{5218D566-EA38-4E66-9AD6-C239FD2DFD49}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

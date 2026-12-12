@@ -1,10 +1,23 @@
 using InfinitySolucoes.Components;
+using InfinitySolucoes.Services;
+using Resend;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
+
+
+builder.Services.AddOptions();
+builder.Services.AddHttpClient<ResendClient>();
+builder.Services.Configure<ResendClientOptions>(o =>
+{
+    o.ApiToken = builder.Configuration["Resend:ApiToken"]
+                 ?? throw new InvalidOperationException("Resend:ApiToken não configurada.");
+});
+builder.Services.AddTransient<IResend, ResendClient>();
+builder.Services.AddScoped<EmailService>();
 
 var app = builder.Build();
 
