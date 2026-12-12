@@ -20,24 +20,9 @@
             <a href="/cadastro" class="btn btn-primary sm-cta-primario">
                 <i class="bi bi-rocket-takeoff"></i> Começar agora
             </a>
-            <a href="#passos" class="btn btn-secondary sm-cta-secundario">
+            <a href="/saiba-mais/#passos" class="btn btn-secondary sm-cta-secundario">
                 <i class="bi bi-arrow-down-circle"></i> Ver passo a passo
             </a>
-        </div>
-
-        <div class="sm-hero-metricas">
-            <div class="sm-hero-metrica">
-                <strong>10</strong>
-                <span>passos organizados</span>
-            </div>
-            <div class="sm-hero-metrica">
-                <strong>100%</strong>
-                <span>focado em 3D</span>
-            </div>
-            <div class="sm-hero-metrica">
-                <strong>0</strong>
-                <span>planilhas manuais</span>
-            </div>
         </div>
     </section>
 
@@ -226,15 +211,18 @@
         </header>
 
         <div class="sm-recursos-grid">
+            <!-- CARD 1: Página Inicial (Botão funcional) -->
             <article class="sm-recurso-card">
                 <div class="sm-recurso-icone"><i class="bi bi-house-door"></i></div>
                 <h3>Página Inicial</h3>
                 <p>Conheça seu novo ambiente de trabalho e acesse rapidamente o que importa.</p>
-                <div class="sm-video-placeholder sm-video-mini">
-                    <i class="bi bi-play-circle"></i><span>Tour pela página inicial</span>
-                </div>
+                <!-- Botão que abre o modal -->
+                <button type="button" class="btn btn-secondary w-100" @onclick="AbrirVideo">
+                    <i class="bi bi-play-circle me-2"></i> Tour pela página inicial
+                </button>
             </article>
 
+            <!-- CARD 2: Dashboard -->
             <article class="sm-recurso-card">
                 <div class="sm-recurso-icone"><i class="bi bi-bar-chart-line"></i></div>
                 <h3>Dashboard</h3>
@@ -244,6 +232,7 @@
                 </div>
             </article>
 
+            <!-- CARD 3: Navegação -->
             <article class="sm-recurso-card">
                 <div class="sm-recurso-icone"><i class="bi bi-list-nested"></i></div>
                 <h3>Barra de Navegação</h3>
@@ -269,14 +258,55 @@
         </div>
     </section>
 
+    <!-- ======================================================== -->
+    <!-- MODAL DE VÍDEO FLUTUANTE                                 -->
+    <!-- ======================================================== -->
+    @if (mostrarVideo)
+    {
+        <div class="video-modal-overlay" @onclick="FecharVideo">
+            <!-- O @onclick:stopPropagation impede que o clique no conteúdo feche o modal -->
+            <div class="video-modal-content" @onclick:stopPropagation="true" tabindex="-1">
+                <div class="video-modal-header">
+                    <h3><i class="bi bi-play-btn me-2"></i> Tour pela Página Inicial</h3>
+                    <button type="button" class="video-modal-close" @onclick="FecharVideo" aria-label="Fechar vídeo">
+                        <i class="bi bi-x-lg"></i>
+                    </button>
+                </div>
+                <div class="video-modal-body">
+                    <div class="video-container">
+                        <!-- SUBSTITUA O LINK ABAIXO PELO LINK DO SEU VÍDEO -->
+                        <iframe src="https://www.youtube.com/watch?v=EIO91k3aMJQ&list=RDEIO91k3aMJQ&start_radio=1" 
+                                title="Tour pela Página Inicial" 
+                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+                                allowfullscreen>
+                        </iframe>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
 </div>
 
 @code {
-[SupplyParameterFromQuery(Name = "erro")]
-public string? ErroParam { get; set; }
+    [SupplyParameterFromQuery(Name = "erro")]
+    public string? ErroParam { get; set; }
 
-[SupplyParameterFromQuery(Name = "returnUrl")]
-public string? ReturnUrl { get; set; }
+    [SupplyParameterFromQuery(Name = "returnUrl")]
+    public string? ReturnUrl { get; set; }
 
-private bool TemErro => !string.IsNullOrEmpty(ErroParam);
+    private bool TemErro => !string.IsNullOrEmpty(ErroParam);
+
+    // Variável de controle do Modal de Vídeo
+    private bool mostrarVideo = false;
+
+    private void AbrirVideo()
+    {
+        mostrarVideo = true;
+    }
+
+    private void FecharVideo()
+    {
+        mostrarVideo = false;
+    }
 }
