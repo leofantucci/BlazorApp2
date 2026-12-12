@@ -1,4 +1,4 @@
-﻿html, body {
+html, body {
     font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
     min-height: 100vh;
     margin: 0;
@@ -4309,4 +4309,59 @@ input:not([type=checkbox]):not([type=radio]), select, textarea,
     .sidebar-desktop-toggle {
         display: none !important;
     }
+}
+
+
+/* ========================================================
+   AJUSTE FINAL — ALÇA DA SIDEBAR E SELEÇÃO DE TEXTO
+   A alça acompanha o viewport (inclusive com zoom/scroll),
+   alinhada exatamente à borda direita da barra.
+   ======================================================== */
+@media (min-width: 992px) {
+    .sidebar-desktop-toggle {
+        position: fixed !important;
+        top: 50vh !important;
+        left: 272px !important;
+        right: auto !important;
+        transform: translate(50%, -50%) !important;
+        z-index: 1200 !important;
+        margin: 0 !important;
+    }
+
+    .page.sidebar-recolhida .sidebar-desktop-toggle {
+        left: 64px !important;
+    }
+}
+
+/* Evita selecionar acidentalmente textos da interface.
+   Mantém seleção em botões/cards e campos editáveis. */
+body,
+body * {
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+body button,
+body .btn,
+body [role="button"],
+body .card,
+body .card *,
+body .card-personalizado,
+body .card-personalizado *,
+body .card-personalizado-2,
+body .card-personalizado-2 *,
+body .card-personalizado-3,
+body .card-personalizado-3 *,
+body input,
+body textarea,
+body select,
+body [contenteditable="true"] {
+    -webkit-user-select: text;
+    user-select: text;
+}
+
+/* O ícone/seta da alça não deve capturar seleção. */
+.sidebar-desktop-toggle {
+    -webkit-user-select: none !important;
+    user-select: none !important;
 }
