@@ -2,6 +2,7 @@
 @rendermode InteractiveServer
 
 @using System.ComponentModel.DataAnnotations
+@using Microsoft.Extensions.Logging
 @using InfinitySolucoes.Services
 @inject EmailService EmailService
 @inject ILogger<ServicosPersonalizados> Logger
@@ -63,17 +64,17 @@
                 </div>
 
                 <div class="form-submit-area">
-                    <button type="submit" class="submit-interest" disabled="@enviando">
-                        @(enviando ? "Enviando..." : "Enviar meu interesse")
+                    <button type="submit" class="submit-interest" disabled="@_enviando">
+                        @(_enviando ? "Enviando..." : "Enviar meu interesse")
                         <span aria-hidden="true">↗</span>
                     </button>
                     <span class="privacy-note">Seus dados serão utilizados somente para entrarmos em contato sobre sua solicitação.</span>
                 </div>
             </EditForm>
 
-            @if (!string.IsNullOrWhiteSpace(mensagem))
+            @if (!string.IsNullOrWhiteSpace(_mensagem))
             {
-                <div class="form-feedback" role="status">@mensagem</div>
+                <div class="form-feedback" role="status">@_mensagem</div>
             }
         </section>
 
@@ -82,13 +83,13 @@
 
 @code {
     private InteresseFormulario _modelo = new();
-    private string mensagem = string.Empty;
-    private bool enviando = false;
+    private string _mensagem = string.Empty;
+    private bool _enviando;
 
     private async Task EnviarInteresse()
     {
-        enviando = true;
-        mensagem = string.Empty;
+        _enviando = true;
+        _mensagem = string.Empty;
 
         try
         {
@@ -97,17 +98,17 @@
                 _modelo.Contato,
                 _modelo.Descricao);
 
-            mensagem = "Recebemos sua ideia! Entraremos em contato em breve.";
+            _mensagem = "Recebemos sua ideia! Entraremos em contato em breve.";
             _modelo = new InteresseFormulario();
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Falha ao enviar e-mail de serviços personalizados");
-            mensagem = "Não foi possível enviar agora. Tente novamente em instantes.";
+            _mensagem = "Não foi possível enviar agora. Tente novamente em instantes.";
         }
         finally
         {
-            enviando = false;
+            _enviando = false;
         }
     }
 
