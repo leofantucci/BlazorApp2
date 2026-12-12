@@ -1,4 +1,4 @@
-html, body {
+﻿html, body {
     font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
     min-height: 100vh;
     margin: 0;
@@ -4141,7 +4141,7 @@ input:not([type=checkbox]):not([type=radio]), select, textarea,
         top: 50%;
         right: -1px;
         z-index: 50;
-        transform: translate(50%, -50%);
+        transform: translate(0, -50%);
 
         display: flex;
         align-items: center;
@@ -4319,17 +4319,13 @@ input:not([type=checkbox]):not([type=radio]), select, textarea,
    ======================================================== */
 @media (min-width: 992px) {
     .sidebar-desktop-toggle {
-        position: fixed !important;
+        position: absolute !important;
         top: 50vh !important;
-        left: 272px !important;
+        left: 100% !important;
         right: auto !important;
-        transform: translate(50%, -50%) !important;
+        transform: translateY(-50%) !important;
         z-index: 1200 !important;
         margin: 0 !important;
-    }
-
-    .page.sidebar-recolhida .sidebar-desktop-toggle {
-        left: 64px !important;
     }
 }
 
