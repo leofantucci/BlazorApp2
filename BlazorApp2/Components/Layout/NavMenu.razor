@@ -186,13 +186,18 @@
                 <form method="post" action="/api/auth/logout" class="nav-item px-3">
                     <AntiforgeryToken />
                     <button type="submit" class="nav-link menu-link">
-                        <i class="bi bi-box-arrow-right menu-icon"></i><span>Sair</span>
+                        <i class="menu-icon"><img src="Media/exit.webp"/></i><span>Sair</span>
                     </button>
                 </form>
                 <div class="usuario-info">
                     <div class="usuario-info-titulo"><i class="bi bi-person-circle"></i> Usuário conectado</div>
                     <p>Usuário: <strong>@usuarioLogado.User.Identity?.Name</strong></p>
                     <p>Papel: <strong>@usuarioLogado.User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value</strong></p>
+                </div>
+                <div class="nav-item px-3">
+                    <NavLink class="nav-link menu-link" href="/saiba-mais" Match="NavLinkMatch.All">
+                        <i class="menu-icon"><img src="Media/saiba-mais.webp"/></i><span>Saiba Mais</span>
+                    </NavLink>
                 </div>
             </Authorized>
             <NotAuthorized>
