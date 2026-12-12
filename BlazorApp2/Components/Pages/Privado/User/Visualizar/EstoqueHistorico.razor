@@ -12,8 +12,8 @@
     <div class="faixaNinja corSecundaria"><p>Histórico de Movimentações</p></div>
     <div class="mt-3">
         <div class="row g-2 mb-3">
-            <div class="col-md-3"><label class="form-label">De</label><input type="date" class="form-control" @bind="dataInicio" /></div>
-            <div class="col-md-3"><label class="form-label">Até</label><input type="date" class="form-control" @bind="dataFim" /></div>
+            <div class="col-md-3"><label class="form-label" for="estoque-data-inicio">De</label><input id="estoque-data-inicio" type="date" lang="pt-BR" class="form-control campo-data" @bind="dataInicio" /></div>
+            <div class="col-md-3"><label class="form-label" for="estoque-data-fim">Até</label><input id="estoque-data-fim" type="date" lang="pt-BR" class="form-control campo-data" @bind="dataFim" /></div>
             <div class="col-md-3"><label class="form-label">Item</label><input class="form-control" @bind="filtroItem" placeholder="Nome do item" /></div>
             <div class="col-md-3"><label class="form-label">Tipo</label><select class="form-select" @bind="filtroTipo"><option value="">Todos</option><option value="Peca">Peça</option><option value="MateriaPrima">Matéria-prima</option><option value="Produto">Produto</option><option value="Embalagem">Embalagem</option></select></div>
             <div class="col-md-3"><label class="form-label">Operação</label><select class="form-select" @bind="filtroOperacao"><option value="">Todas</option><option>Entrada</option><option>Saída</option></select></div>

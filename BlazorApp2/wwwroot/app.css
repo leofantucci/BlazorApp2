@@ -4714,3 +4714,101 @@ option,
         padding: 12px 20px;
     }
 }
+
+/* Correção dos controles booleanos e campos de data/hora.
+   Mantém os checkboxes nativos funcionais sem herdar dimensões de inputs comuns. */
+.form-check.status-ativo-field {
+    display: grid;
+    grid-template-columns: 2.8rem minmax(0, 1fr);
+    align-items: center;
+    column-gap: .65rem;
+    row-gap: .2rem;
+    width: 100%;
+    min-height: 58px;
+    margin: 0;
+    padding: .8rem 1rem .8rem .85rem;
+    border: 1px solid rgba(150, 202, 205, .35);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, .045);
+}
+.form-check.status-ativo-field .status-ativo-toggle,
+.form-check.status-ativo-field .form-check-input {
+    float: none !important;
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    display: block;
+    width: 2.55rem !important;
+    min-width: 2.55rem !important;
+    max-width: 2.55rem !important;
+    height: 1.35rem !important;
+    min-height: 1.35rem !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    cursor: pointer;
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    border: 1px solid rgba(150, 202, 205, .7) !important;
+    border-radius: 2rem !important;
+    background-color: #526b72 !important;
+    background-image: radial-gradient(circle, #fff 58%, transparent 62%) !important;
+    background-repeat: no-repeat !important;
+    background-position: left 2px center !important;
+    background-size: 1rem 1rem !important;
+    transition: background-position .18s ease, background-color .18s ease !important;
+}
+.form-check.status-ativo-field .status-ativo-toggle:checked,
+.form-check.status-ativo-field .form-check-input:checked {
+    background-color: var(--tt-accent-strong, #08aabd) !important;
+    background-position: right 2px center !important;
+}
+.form-check.status-ativo-field .status-ativo-toggle:focus-visible {
+    outline: 2px solid var(--tt-accent-strong, #08aabd);
+    outline-offset: 3px;
+}
+.form-check.status-ativo-field .form-check-label {
+    grid-column: 2;
+    margin: 0;
+    color: var(--tt-text, #e6f5f7);
+    cursor: pointer;
+}
+.status-ativo-ajuda {
+    grid-column: 2;
+    display: block;
+    margin: 0;
+    color: var(--tt-muted, #a9c4c8) !important;
+    font-size: .82rem;
+    line-height: 1.35;
+}
+/* Outros checkboxes da aplicação também não devem virar inputs de largura total. */
+input[type="checkbox"].form-check-input,
+input[type="radio"].form-check-input {
+    width: 1.1em !important;
+    min-width: 1.1em !important;
+    max-width: 1.1em !important;
+    height: 1.1em !important;
+    min-height: 1.1em !important;
+    padding: 0 !important;
+    flex: 0 0 auto;
+}
+input[type="date"], input[type="datetime-local"], input[type="time"],
+.campo-data {
+    color-scheme: light;
+    min-height: 46px;
+    font-variant-numeric: tabular-nums;
+    cursor: text;
+}
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="datetime-local"]::-webkit-calendar-picker-indicator,
+input[type="time"]::-webkit-calendar-picker-indicator {
+    width: 1.15rem;
+    height: 1.15rem;
+    margin-left: .35rem;
+    cursor: pointer;
+    opacity: .82;
+}
+.campo-data-ajuda {
+    display: block;
+    margin-top: .35rem;
+    color: var(--tt-muted, #a9c4c8) !important;
+    font-size: .8rem;
+}

@@ -96,7 +96,7 @@
         </table>
 
         <div class="row g-3 mt-2">
-            <div class="col-md-4"><label class="form-label">Data da venda</label><input class="entrada form-control" type="datetime-local" @bind="dataVenda" /></div>
+            <div class="col-md-4"><label class="form-label" for="data-venda">Data e horário da venda</label><input id="data-venda" class="entrada form-control campo-data" type="datetime-local" step="60" lang="pt-BR" aria-label="Data e horário da venda" @bind="dataVenda" /><small class="campo-data-ajuda">Selecione no calendário ou digite a data e o horário.</small></div>
             <div class="col-md-4"><label class="form-label">Forma de pagamento</label><select class="entrada form-select" @bind="formaPagamento"><option>PIX</option><option>Dinheiro</option><option>Cartão de crédito</option><option>Cartão de débito</option><option>Transferência</option><option>Boleto</option><option>A combinar</option></select></div>
             <div class="col-md-2"><label class="form-label">Desconto (R$)</label><input class="entrada form-control" type="number" min="0" step="0.01" @bind="desconto" /></div>
             <div class="col-md-2"><label class="form-label">Frete (R$)</label><input class="entrada form-control" type="number" min="0" step="0.01" @bind="frete" /></div>

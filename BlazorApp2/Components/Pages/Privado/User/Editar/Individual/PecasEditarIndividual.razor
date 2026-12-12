@@ -132,9 +132,10 @@
                         </select>
                     </div>
                     <div class="form-field form-field-full">
-                        <div class="form-check">
-                            <input id="peca-ativa" class="form-check-input" type="checkbox" @bind="peca.Ativo" />
+                        <div class="form-check form-switch status-ativo-field">
+                            <input id="peca-ativa" class="form-check-input status-ativo-toggle" type="checkbox" role="switch" @bind="peca.Ativo" />
                             <label class="form-check-label" for="peca-ativa">Peça ativa</label>
+                            <small class="status-ativo-ajuda">@(peca.Ativo ? "Disponível para utilização e produção." : "Inativa: não ficará disponível nas seleções.")</small>
                         </div>
                     </div>
                 </div>
