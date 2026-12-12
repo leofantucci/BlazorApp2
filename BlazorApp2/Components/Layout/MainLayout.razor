@@ -1,8 +1,17 @@
-﻿@inherits LayoutComponentBase
+﻿@implements IDisposable
+@inherits LayoutComponentBase
+@inject NavigationManager Navigation
 
-<div class="page">
+<div class="page @(menuRecolhido ? "sidebar-recolhida" : "")">
     <div class="sidebar">
         <NavMenu />
+
+        <button class="sidebar-desktop-toggle"
+                @onclick="AlternarMenu"
+                title="@(menuRecolhido ? "Expandir menu" : "Recolher menu")"
+                aria-label="@(menuRecolhido ? "Expandir menu" : "Recolher menu")">
+            @(menuRecolhido ? "▶" : "◀")
+        </button>
     </div>
 
     <main>
@@ -11,3 +20,45 @@
         </article>
     </main>
 </div>
+
+@code {
+    private bool menuRecolhido;
+
+    protected override void OnInitialized()
+    {
+        AtualizarEstadoMenu();
+        Navigation.LocationChanged += AoNavegar;
+    }
+
+    private void AtualizarEstadoMenu()
+    {
+        var caminho = Navigation.ToBaseRelativePath(Navigation.Uri)
+            .Split('?', '#')[0]
+            .Trim('/');
+
+        menuRecolhido = new[]
+        {
+            "saiba-mais",
+            "login",
+            "cadastro"
+        }.Contains(caminho, StringComparer.OrdinalIgnoreCase);
+    }
+
+    private void AoNavegar(
+        object? sender,
+        Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+    {
+        AtualizarEstadoMenu();
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void AlternarMenu()
+    {
+        menuRecolhido = !menuRecolhido;
+    }
+
+    public void Dispose()
+    {
+        Navigation.LocationChanged -= AoNavegar;
+    }
+}

@@ -30,7 +30,7 @@
                 <div class="nav-section-label">PRINCIPAL</div>
                 <div class="nav-item px-3">
                     <NavLink class="nav-link menu-link" href="/" Match="NavLinkMatch.All">
-                        <i class="bi bi-house-door-fill menu-icon"></i><span>Início</span>
+                        <i class="menu-icon"><img src="Media/home.webp"/></i><span>Início</span>
                     </NavLink>
                 </div>
 
@@ -38,7 +38,7 @@
                 <div class="nav-item px-3">
                     <details class="nav-group">
                         <summary class="nav-link menu-link menu-toggle">
-                            <i class="bi bi-cart3 menu-icon"></i><span>Vendas</span><i class="bi bi-chevron-down menu-arrow"></i>
+                            <i class="menu-icon"><img src="Media/vendas.webp"/></i><span>Vendas</span><i class="bi bi-chevron-down menu-arrow"></i>
                         </summary>
                         <div class="submenu">
                             <NavLink class="nav-link submenu-link" href="/vendas/visualizar"><i class="bi bi-list-ul menu-icon"></i><span>Vendas registradas</span></NavLink>
@@ -51,7 +51,7 @@
                 <div class="nav-item px-3">
                     <details class="nav-group">
                         <summary class="nav-link menu-link menu-toggle">
-                            <i class="bi bi-box-seam menu-icon"></i><span>Produtos</span><i class="bi bi-chevron-down menu-arrow"></i>
+                            <i class="menu-icon"><img src="Media/produtos2.webp"/></i><span>Produtos</span><i class="bi bi-chevron-down menu-arrow"></i>
                         </summary>
                         <div class="submenu">
                             <NavLink class="nav-link submenu-link" href="/produtos/visualizar"><i class="bi bi-box menu-icon"></i><span>Produtos finais</span></NavLink>
@@ -65,7 +65,7 @@
                 <div class="nav-item px-3">
                     <details class="nav-group">
                         <summary class="nav-link menu-link menu-toggle">
-                            <i class="bi bi-boxes menu-icon"></i><span>Estoque</span><i class="bi bi-chevron-down menu-arrow"></i>
+                            <i class="menu-icon"><img src="Media/estoque.webp"/></i><span>Estoque</span><i class="bi bi-chevron-down menu-arrow"></i>
                         </summary>
                         <div class="submenu">
                             <NavLink class="nav-link submenu-link" href="/estoque/visualizar"><i class="bi bi-grid menu-icon"></i><span>Posição do estoque</span></NavLink>
@@ -80,7 +80,7 @@
                 <div class="nav-item px-3">
                     <details class="nav-group">
                         <summary class="nav-link menu-link menu-toggle">
-                            <i class="bi bi-printer menu-icon"></i><span>Produção</span><i class="bi bi-chevron-down menu-arrow"></i>
+                            <i class="menu-icon"><img src="Media/impressora.webp"/></i><span>Produção</span><i class="bi bi-chevron-down menu-arrow"></i>
                         </summary>
                         <div class="submenu">
                             <NavLink class="nav-link submenu-link" href="/impressoras/visualizar"><i class="bi bi-printer menu-icon"></i><span>Impressoras</span></NavLink>
@@ -92,7 +92,7 @@
                 <div class="nav-item px-3">
                     <details class="nav-group">
                         <summary class="nav-link menu-link menu-toggle">
-                            <i class="bi bi-people menu-icon"></i><span>Cadastros</span><i class="bi bi-chevron-down menu-arrow"></i>
+                            <i class="menu-icon"><img src="Media/cadastrar.webp"/></i><span>Cadastros</span><i class="bi bi-chevron-down menu-arrow"></i>
                         </summary>
                         <div class="submenu">
                             <NavLink class="nav-link submenu-link" href="/clientes/visualizar"><i class="bi bi-person menu-icon"></i><span>Clientes</span></NavLink>
@@ -106,21 +106,12 @@
                     </details>
                 </div>
 
-                <AuthorizeView Roles="admin, gerente" Context="permissaoEmpresa">
-                    <div class="nav-section-label">EMPRESA</div>
-                    <div class="nav-item px-3">
-                        <NavLink class="nav-link menu-link" href="/empresa">
-                            <i class="bi bi-building menu-icon"></i><span>Dados da empresa</span>
-                        </NavLink>
-                    </div>
-                </AuthorizeView>
-
                 <AuthorizeView Roles="admin, gerente" Context="permissaoGestao">
                     <div class="nav-section-label">GESTÃO</div>
                     <div class="nav-item px-3">
                         <details class="nav-group">
                             <summary class="nav-link menu-link menu-toggle">
-                                <i class="bi bi-wallet2 menu-icon"></i><span>Financeiro</span><i class="bi bi-chevron-down menu-arrow"></i>
+                                <i class="menu-icon"><img src="Media/financeiro.webp"/></i><span>Financeiro</span><i class="bi bi-chevron-down menu-arrow"></i>
                             </summary>
                             <div class="submenu">
                                 <NavLink class="nav-link submenu-link" href="/financeiro/dashboard"><i class="bi bi-speedometer2 menu-icon"></i><span>Dashboard financeiro</span></NavLink>
@@ -132,10 +123,22 @@
                             </div>
                         </details>
                     </div>
+                </AuthorizeView>
+
+                <AuthorizeView Roles="admin, gerente" Context="permissaoEmpresa">
+                    <div class="nav-section-label">EMPRESA</div>
+                    <div class="nav-item px-3">
+                        <NavLink class="nav-link menu-link" href="/empresa">
+                            <i class="menu-icon"><img src="Media/empresa.webp"/></i><span>Dados da empresa</span>
+                        </NavLink>
+                    </div>
+                </AuthorizeView>
+                
+                <AuthorizeView Roles="admin, placas" Context="permissaoPlacas">
                     <div class="nav-item px-3">
                         <details class="nav-group">
                             <summary class="nav-link menu-link menu-toggle">
-                                <i class="bi bi-shop menu-icon"></i><span>E-commerce</span><i class="bi bi-chevron-down menu-arrow"></i>
+                                <i class="menu-icon"><img src="Media/ecommerce.webp"/></i><span>E-commerce</span><i class="bi bi-chevron-down menu-arrow"></i>
                             </summary>
                             <div class="submenu">
                                 <NavLink class="nav-link submenu-link" href="/ecommerce"><i class="bi bi-grid menu-icon"></i><span>Painel da loja</span></NavLink>
@@ -145,13 +148,10 @@
                             </div>
                         </details>
                     </div>
-                </AuthorizeView>
-
-                <AuthorizeView Roles="admin, gerente" Context="permissaoPlacas">
                     <div class="nav-item px-3">
                         <details class="nav-group">
                             <summary class="nav-link menu-link menu-toggle">
-                                <i class="bi bi-credit-card-2-front menu-icon"></i><span>Placas NFC</span><i class="bi bi-chevron-down menu-arrow"></i>
+                                <i class="menu-icon"><img src="Media/PlacaIcon.webp"/></i><span>Placas NFC</span><i class="bi bi-chevron-down menu-arrow"></i>
                             </summary>
                             <div class="submenu">
                                 <NavLink class="nav-link submenu-link" href="/placas"><i class="bi bi-grid menu-icon"></i><span>Painel de placas</span></NavLink>
@@ -167,7 +167,7 @@
                     <div class="nav-item px-3">
                         <details class="nav-group">
                             <summary class="nav-link menu-link menu-toggle">
-                                <i class="bi bi-shield-lock menu-icon"></i><span>Administração</span><i class="bi bi-chevron-down menu-arrow"></i>
+                                <i class="menu-icon"><img src="Media/super.webp"/></i><span>Administração</span><i class="bi bi-chevron-down menu-arrow"></i>
                             </summary>
                             <div class="submenu">
                                 <NavLink class="nav-link submenu-link" href="/usuarios/visualizar"><i class="bi bi-people menu-icon"></i><span>Usuários</span></NavLink>
