@@ -148,4 +148,54 @@
             if (node.nodeType === 1) scan(node);
         }))).observe(document.body, { childList: true, subtree: true });
     });
+
+    window.infinityTableTools = window.infinityTableTools || {};
+    window.infinityTableTools.exportGroup = function (elementId, format, fileName) {
+        const source = document.getElementById(elementId);
+        if (!source) {
+            window.alert('Não foi possível localizar os dados para exportação.');
+            return;
+        }
+
+        const clone = source.cloneNode(true);
+        clone.querySelectorAll('[data-no-export], button, input, select, textarea, .infinity-table-toolbar, .infinity-pagination')
+            .forEach(element => element.remove());
+        clone.querySelectorAll('[hidden]').forEach(element => element.removeAttribute('hidden'));
+
+        const safeName = String(fileName || 'relatorio-infinity').replace(/[^a-z0-9_-]/gi, '-');
+        const title = source.querySelector('h2, h3, h4, h5')?.textContent?.trim() || 'Relatório Infinity';
+        const styles = [...document.querySelectorAll('link[rel="stylesheet"]')]
+            .map(link => link.outerHTML).join('');
+        const exportStyles = '<style>body{padding:24px;font-family:Arial,sans-serif;color:#172b45}' +
+            'h2,h3,h4,h5{margin:18px 0 10px;color:#155d9d}table{width:100%;border-collapse:collapse;' +
+            'font-size:11px;margin:8px 0 20px}th,td{border:1px solid #cbd8e6;padding:7px;text-align:left}' +
+            'thead{display:table-header-group}tr{break-inside:avoid}#' + elementId + '{width:100%}' +
+            '@media print{body{padding:0}}</style>';
+        const html = '<!doctype html><html><head><meta charset="utf-8"><title>' +
+            title.replace(/[<>&"]/g, '') + '</title>' + styles + exportStyles +
+            '</head><body>' + clone.outerHTML + '</body></html>';
+
+        if (format === 'excel') {
+            const blob = new Blob(['\ufeff', html], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const anchor = document.createElement('a');
+            anchor.href = url;
+            anchor.download = safeName + '.xls';
+            document.body.appendChild(anchor);
+            anchor.click();
+            anchor.remove();
+            URL.revokeObjectURL(url);
+            return;
+        }
+
+        const printWindow = window.open('', '_blank');
+        if (!printWindow) {
+            window.alert('Permita pop-ups para gerar o PDF.');
+            return;
+        }
+        printWindow.document.write(html);
+        printWindow.document.close();
+        printWindow.focus();
+        setTimeout(() => printWindow.print(), 350);
+    };
 })();

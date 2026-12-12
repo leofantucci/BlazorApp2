@@ -1,4 +1,4 @@
-﻿@page "/vendas/visualizar/{id:int}/mais-detalhes"
+@page "/vendas/visualizar/{id:int}/mais-detalhes"
 @rendermode InteractiveServer
 @attribute [Authorize(Roles = "admin, gerente, funcionario")]
 
@@ -23,7 +23,14 @@
     }
     else if (venda != null)
     {
-        <!-- Resumo Geral da Venda -->
+        <div class="area-botoes gap-2 mt-3" data-no-export>
+            <button type="button" class="btn btn-primary" @onclick='() => ExportarVenda("pdf")'>Exportar venda em PDF</button>
+            <button type="button" class="btn btn-primary" @onclick='() => ExportarVenda("excel")'>Exportar venda em Excel</button>
+        </div>
+
+        <div id="venda-exportacao" data-no-table-tools>
+            <h2>Venda @venda.Id - Relatório completo</h2>
+            <!-- Resumo Geral da Venda -->
         <table class="table table-striped table-bordered mt-3">
             <thead class="table-dark">
                 <tr>
@@ -47,6 +54,18 @@
                     <td>R$ @venda.Calcular_Lucro_Liquido().ToString("F2")</td>
                 </tr>
                 <tr><td colspan="4">Pagamento: @venda.FormaPagamento</td><td>Desconto: @venda.Desconto.ToString("C2")</td><td>Frete: @venda.Frete.ToString("C2")</td><td>Total: @venda.Calcular_Total().ToString("C2")</td></tr>
+            </tbody>
+        </table>
+
+        <!-- Dados do cliente vinculados à venda -->
+        <h5 class="texto-padrao-1 mt-4">Dados do Cliente</h5>
+        <table class="table table-striped table-bordered mt-2">
+            <tbody>
+                <tr><th>ID</th><td>@venda.Cliente?.Id</td><th>Tipo</th><td>@(venda.Cliente?.TipoCliente.ToString() ?? "Não informado")</td></tr>
+                <tr><th>Nome / Razão social</th><td>@(venda.Cliente?.Nome ?? "Cliente não informado")</td><th>Nome fantasia</th><td>@(venda.Cliente?.NomeFantasia ?? "Não informado")</td></tr>
+                <tr><th>CPF/CNPJ</th><td>@(venda.Cliente?.Documento ?? "Não informado")</td><th>Telefone</th><td>@(venda.Cliente?.Telefone ?? "Não informado")</td></tr>
+                <tr><th>E-mail</th><td>@(venda.Cliente?.Email ?? "Não informado")</td><th>CEP</th><td>@(venda.Cliente?.CEP ?? "Não informado")</td></tr>
+                <tr><th>Endereço</th><td colspan="3">@($"{venda.Cliente?.Endereco} {venda.Cliente?.Numero} {venda.Cliente?.Complemento} - {venda.Cliente?.Bairro} - {venda.Cliente?.Cidade}/{venda.Cliente?.Estado}".Trim(' ', '-'))</td></tr>
             </tbody>
         </table>
 
@@ -122,6 +141,8 @@
             </tbody>
         </table>
 
+        </div>
+
         <div class="mt-3">
             <button type="button" class="btn btn-secondary btn-voltar-crud" @onclick="Voltar">Voltar</button>
         </div>
@@ -163,6 +184,12 @@
         {
             carregando = false;
         }
+    }
+
+    private async Task ExportarVenda(string formato)
+    {
+        if (venda == null) return;
+        await JS.InvokeVoidAsync("infinityTableTools.exportGroup", "venda-exportacao", formato, $"venda-{venda.Id}");
     }
 
     private async Task Voltar()
