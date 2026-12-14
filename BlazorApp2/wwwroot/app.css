@@ -5013,3 +5013,9 @@ input[type="time"]::-webkit-calendar-picker-indicator {
     object-fit: contain !important;
     margin: 0 !important;
 }
+
+.sm-eyebrow-centralizado {
+    display: block;
+    width: 100%;
+    text-align: center;
+}
