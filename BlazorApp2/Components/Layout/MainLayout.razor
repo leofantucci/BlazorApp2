@@ -1,6 +1,7 @@
-﻿@implements IDisposable
-@inherits LayoutComponentBase
+﻿
 @inject NavigationManager Navigation
+@inject IJSRuntime JS
+@inherits LayoutComponentBase
 
 <div class="page @(menuRecolhido ? "sidebar-recolhida" : "")">
     <div class="sidebar">
@@ -23,42 +24,44 @@
 
 @code {
     private bool menuRecolhido;
+    private const string ChaveMenu = "infinity-menu-recolhido";
 
-    protected override void OnInitialized()
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        AtualizarEstadoMenu();
-        Navigation.LocationChanged += AoNavegar;
-    }
+        if (!firstRender)
+            return;
 
-    private void AtualizarEstadoMenu()
-    {
-        var caminho = Navigation.ToBaseRelativePath(Navigation.Uri)
-            .Split('?', '#')[0]
-            .Trim('/');
+        var estadoSalvo = await JS.InvokeAsync<string?>(
+            "localStorage.getItem", ChaveMenu);
 
-        menuRecolhido = new[]
+        if (estadoSalvo != null)
         {
-            "saiba-mais",
-            "login",
-            "cadastro"
-        }.Contains(caminho, StringComparer.OrdinalIgnoreCase);
+            menuRecolhido = estadoSalvo == "true";
+        }
+        else
+        {
+            var caminho = Navigation.ToBaseRelativePath(Navigation.Uri)
+                .Split('?', '#')[0]
+                .Trim('/');
+
+            menuRecolhido = new[]
+            {
+                "saiba-mais",
+                "login",
+                "cadastro"
+            }.Contains(caminho, StringComparer.OrdinalIgnoreCase);
+        }
+
+        StateHasChanged();
     }
 
-    private void AoNavegar(
-        object? sender,
-        Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
-    {
-        AtualizarEstadoMenu();
-        _ = InvokeAsync(StateHasChanged);
-    }
-
-    private void AlternarMenu()
+    private async Task AlternarMenu()
     {
         menuRecolhido = !menuRecolhido;
-    }
 
-    public void Dispose()
-    {
-        Navigation.LocationChanged -= AoNavegar;
+        await JS.InvokeVoidAsync(
+            "localStorage.setItem",
+            ChaveMenu,
+            menuRecolhido.ToString().ToLowerInvariant());
     }
 }
