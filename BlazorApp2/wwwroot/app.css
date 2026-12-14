@@ -4985,3 +4985,31 @@ input[type="time"]::-webkit-calendar-picker-indicator {
     }
 }
 
+
+
+/* CORRECAO DEFINITIVA: icone de play dos botoes de tutorial */
+.saiba-mais-page .sm-video-button .sm-video-play {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex: 0 0 46px !important;
+    width: 46px !important;
+    height: 46px !important;
+    min-width: 46px !important;
+    min-height: 46px !important;
+    overflow: hidden;
+    border: 1px solid rgba(101, 217, 210, .75) !important;
+    border-radius: 50% !important;
+    background: linear-gradient(145deg, #72e4dc, #27aeb8) !important;
+    box-shadow: 0 3px 12px rgba(39, 174, 184, .30);
+}
+.saiba-mais-page .sm-video-button .sm-video-play img {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    width: 25px !important;
+    height: 25px !important;
+    max-width: none !important;
+    object-fit: contain !important;
+    margin: 0 !important;
+}
